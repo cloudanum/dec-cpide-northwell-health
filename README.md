@@ -10,9 +10,10 @@
 ## Start Here — Master Guides, Welcome Slides & Interactive Demo Studio
 
 - **[M00 Executive Title, 4-QR Onboarding Hub & Concept Roadmap Slides (PPTX)](Instructor-facing/slides/M00_CPIDE_Northwell_Title_and_Agenda_Roadmap.pptx)** · **[PDF Version](Instructor-facing/slides/M00_CPIDE_Northwell_Title_and_Agenda_Roadmap.pdf)** — Opening slide with scannable QR codes for Google Check-In (`Dec 8-77692`), [survey.anum.cloud](https://survey.anum.cloud), this Course GitHub repo, and Instructor LinkedIn, followed by the full-day agenda & end-to-end M0–M7 concept progression roadmap.
-- **[Consolidated Lab Walkthroughs & Pitfalls Complete Guide (137 pp PDF)](Instructor-facing/Northwell_CPIDE_Lab_Walkthroughs_Complete_Guide.pdf)** — Single bookmarked PDF combining the executive lab index, the **Master All-7-Labs Pitfalls Cheat Sheet**, and all 7 illustrated step-by-step lab walkthrough manuals.
+- **[Consolidated Lab Walkthroughs & Pitfalls Complete Guide (138 pp PDF)](Instructor-facing/Northwell_CPIDE_Lab_Walkthroughs_Complete_Guide.pdf)** — Single bookmarked PDF with an auto-opening **3-level navigable PDF Outline (`135+` section/task/pitfall bookmarks)**, clickable Table of Contents, the **Master All-7-Labs Pitfalls Cheat Sheet**, and all 7 illustrated step-by-step lab walkthrough manuals.
 - **[Interactive Lab Demo Studio & Pitfalls Command Center (HTML)](Instructor-facing/Northwell_CPIDE_Interactive_Lab_Demo_Studio.html)** — Self-contained browser dashboard with embedded 1080p-stage walkthrough videos, clickable chapter & pitfall jump buttons, live CSS-animated pipeline architecture SVGs, and pre-lab student pitfall briefings.
 - **[Practice Lab Links & Quick Pitfalls Summary](Instructor-facing/lab-walkthroughs/practice-lab-links.md)** — Direct links to Classroom `38844` focuses, Trainer Prep Classroom `27866` (`Dec 8–11`), PDFs, and enhanced MP4s.
+- **[5 Official Google Cloud YouTube Videos (< 6 Minutes)](Instructor-facing/official-youtube-videos.md)** — Verified `@GoogleCloudTech` micro-videos (`2:27`–`5:40`) mapped section-by-section across Modules 1–6 and Labs 01–07.
 
 ---
 
