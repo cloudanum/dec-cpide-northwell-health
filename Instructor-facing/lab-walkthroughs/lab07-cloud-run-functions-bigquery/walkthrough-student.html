@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 07 Walkthrough — Use Cloud Run Functions to Load BigQuery</title>
+<style>
+  @page { size: letter; margin: 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Arial, sans-serif; color: #1f2937; font-size: 10.2pt; line-height: 1.46; margin: 0; }
+  h1 { font-size: 19pt; color: #0f3d91; margin: 0 0 2mm 0; letter-spacing: -0.2px; }
+  h2 { font-size: 13.5pt; color: #174ea6; border-bottom: 2px solid #1a73e8; padding-bottom: 1mm; margin: 7.5mm 0 3mm 0; page-break-after: avoid; }
+  h3 { font-size: 11.2pt; color: #1a73e8; margin: 4.5mm 0 1.8mm 0; page-break-after: avoid; }
+  .sub { color: #4b5563; font-size: 9.4pt; margin-bottom: 4.5mm; }
+  code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.7pt; background: #f1f5f9; color: #0f172a; padding: 0.5px 4px; border-radius: 3px; border: 1px solid #e2e8f0; }
+  pre { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.2pt; background: #0f172a; color: #f8fafc; border: 1px solid #1e293b; border-left: 4px solid #38bdf8; border-radius: 5px; padding: 3mm 4mm; white-space: pre-wrap; page-break-inside: avoid; margin: 2mm 0 3mm 0; }
+  img { width: 100%; max-width: 100%; border: 1px solid #cbd5e1; border-radius: 5px; margin: 2mm 0 1mm 0; page-break-inside: avoid; display: block; }
+  img.checkpoint { width: auto; max-width: 82%; }
+  .cap { font-size: 8.7pt; color: #475569; margin: 0 0 4mm 0; font-style: italic; page-break-before: avoid; }
+  .note { background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid #1a73e8; padding: 2.6mm 4mm; margin: 3mm 0; border-radius: 0 5px 5px 0; page-break-inside: avoid; }
+  .warn { background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #d97706; padding: 2.6mm 4mm; margin: 3mm 0; border-radius: 0 5px 5px 0; page-break-inside: avoid; }
+  .danger { background: #fef2f2; border: 1.5px solid #fca5a5; border-left: 5px solid #dc2626; padding: 3.5mm 4.5mm; margin: 4mm 0; border-radius: 6px; }
+  .danger-title { font-size: 12pt; font-weight: 800; color: #991b1b; margin: 0 0 2mm 0; display: flex; align-items: center; gap: 6px; }
+  .pitfall-list { margin: 2mm 0 0 0; padding-left: 5.5mm; }
+  .pitfall-list li { margin-bottom: 2.2mm; page-break-inside: avoid; }
+  .pitfall-badge { display: inline-block; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; font-size: 7.8pt; font-weight: 700; padding: 0.2mm 1.8mm; border-radius: 3px; text-transform: uppercase; margin-right: 1.5mm; }
+  .result { background: #f0fdf4; border: 1px solid #bbf7d0; border-left: 4px solid #16a34a; padding: 2.6mm 4mm; margin: 3mm 0; border-radius: 0 5px 5px 0; page-break-inside: avoid; }
+  .svg-box { background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 7px; padding: 3.5mm; margin: 3mm 0 4mm 0; page-break-inside: avoid; }
+  .svg-box svg { width: 100%; height: auto; display: block; }
+  table { border-collapse: collapse; margin: 2mm 0 4mm 0; font-size: 9pt; page-break-inside: avoid; width: 100%; }
+  th { background: #174ea6; color: #fff; padding: 1.8mm 3mm; text-align: left; font-weight: 700; }
+  td { border: 1px solid #cbd5e1; padding: 1.5mm 3mm; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .kpi { display: inline-block; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-weight: 700; border-radius: 4px; padding: 0.7mm 2.8mm; font-size: 8.9pt; margin: 1mm 2mm 2mm 0; }
+  .step { margin: 2.5mm 0 1.2mm 0; }
+  ol, ul { margin: 1.5mm 0 3mm 0; padding-left: 6mm; }
+  li { margin-bottom: 1.2mm; }
+  .pattern-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; margin: 3mm 0; page-break-inside: avoid; }
+  .pat-card { border-radius: 6px; padding: 3mm 3.5mm; font-size: 9.2pt; }
+  .pat-good { background: #f0fdf4; border: 1px solid #86efac; border-top: 3.5px solid #16a34a; }
+  .pat-bad { background: #fef2f2; border: 1px solid #fca5a5; border-top: 3.5px solid #dc2626; }
+  .pat-head { font-weight: 800; font-size: 8.3pt; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 1mm; }
+  .pat-good .pat-head { color: #15803d; }
+  .pat-bad .pat-head { color: #b91c1c; }
+  .pat-title { font-weight: 700; font-size: 10pt; color: #0f172a; margin-bottom: 1.2mm; }
+  table.long { page-break-inside: auto; }
+  table.long tr { page-break-inside: avoid; }
+  table.long thead { display: table-header-group; }
+  .pagebreak { page-break-before: always; }
+  a { color: #1a73e8; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<h1>Lab 07 Walkthrough: Use Cloud Run Functions to Load BigQuery</h1>
+<p class="sub"><b>Course:</b> CPIDE — Introduction to Data Engineering on Google Cloud &nbsp;•&nbsp; <b>Customer:</b> Google / Northwell Health &nbsp;•&nbsp; <b>Delivery:</b> December 8, 2026 &nbsp;•&nbsp; <b>Trainer Prep lab:</b> 2334 &nbsp;•&nbsp; <b>Time:</b> 45 min &nbsp;•&nbsp; <b>Level:</b> Introductory</p>
+
+<div class="note"><b>How to use this guide.</b> The numbered tasks follow the official lab (updated November 12, 2026 for 2nd Gen Cloud Run functions on <code>nodejs26</code>). Blue boxes explain architectural choices, green boxes contain measured live outputs, and red/amber boxes highlight real pitfalls and verified fixes. Every widescreen Retina screenshot and telemetry metric comes from a verified live run using temporary student account <code>student-01-593c2b06efc8@qwiklabs.net</code> in project <code>qwiklabs-gcp-01-78115f64a453</code> (region <code>us-central1</code>). Replace <code>&lt;PROJECT_ID&gt;</code>, <code>&lt;PROJECT_NUMBER&gt;</code>, and <code>&lt;REGION&gt;</code> with your own lab values. Zero passwords, tokens, private keys, or SSO links are included. <b>Video:</b> <a href="lab07-walkthrough-enhanced.mp4">lab07-walkthrough-enhanced.mp4</a>. <b>Official text:</b> <a href="official-instructions.md">official-instructions.md</a>.</div>
+
+<h2>Verified result at a glance</h2>
+<table>
+<thead><tr><th>Component</th><th>Current-run verified evidence</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>Cloud Run Function (2nd Gen)</td><td><code>loadBigQueryFromAvro</code> (<code>cloudfunctions.googleapis.com</code>), <code>nodejs26</code>, 512 MiB, 540 s timeout, revision <code>loadbigqueryfromavro-00001-koy</code></td><td><b>ACTIVE</b></td></tr>
+<tr><td>Eventarc Storage Trigger</td><td><code>loadbigqueryfromavro-746985</code>, <code>google.cloud.storage.object.v1.finalized</code> on <code>gs://qwiklabs-gcp-01-78115f64a453</code> → <code>loadBigQueryFromAvro</code> (<code>us-central1</code>)</td><td><b>Verified</b></td></tr>
+<tr><td>Avro Ingestion Load</td><td><code>campaigns.avro</code> (1,067 bytes) auto-created and populated <code>loadavro.campaigns</code> (7 columns)</td><td><b>10 rows</b></td></tr>
+<tr><td>BigQuery Query Metrics</td><td>185 ms; 694 B processed; 10 MB billed; 9 slot milliseconds</td><td><b>Measured</b></td></tr>
+<tr><td>Cloud Logging Receipt</td><td><code>POST 200</code> in 2.141 s + <code>Job undefined completed. Created table campaigns.</code></td><td><b>Verified</b></td></tr>
+<tr><td>Trainer Activity Score</td><td>30 + 30 + 0 = <b>60/100</b>. Step 3 repeatedly returns <code>Please deploy the function</code> even after confirming v2 <code>cloudfunctions.net</code> URL, active trigger, 10-row table, and removing any extra test table in <code>loadavro</code>.</td><td><b>Known Grader Defect</b></td></tr>
+</tbody>
+</table>
+<div class="warn"><b>Instructor verdict:</b> the end-to-end serverless ingestion pipeline works 100% as designed, and Cloud Run confirms the service was <i>Deployed by Cloud Run functions using gcloud</i> at <code>https://us-central1-qwiklabs-gcp-01-78115f64a453.cloudfunctions.net/loadBigQueryFromAvro</code>. However, Lab 2334's Step 3 assessment check has not caught up with the November 12, 2026 <code>--gen2</code> / <code>nodejs26</code> migration and reports <code>Please deploy the function</code> (<code>0/40</code>). Do not tell students the grader awards 100/100, and do not replace the working <code>--gen2</code> deployment with unsupported v1 workarounds just to chase points.</div>
+
+<h2>Event-driven serverless ingestion architecture</h2>
+<p>When an Avro file lands in Cloud Storage, Google Cloud's storage notification path publishes a finalize event via the Cloud Storage service agent to Eventarc, which invokes your 2nd Gen Cloud Run function over authenticated HTTP CloudEvents. The Node.js handler extracts the bucket and object name, derives the destination BigQuery table name via <code>fileName.replace('.avro', '')</code>, and executes an idempotent <code>WRITE_TRUNCATE</code> BigQuery load job with schema autodetection.</p>
+
+<div class="svg-box">
+<svg viewBox="0 0 980 285" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Event-Driven Serverless Ingestion Architecture Diagram">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#eff6ff"/>
+    </linearGradient>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+    </marker>
+  </defs>
+  <rect x="2" y="2" width="976" height="281" rx="10" fill="url(#bgGrad)" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="20" y="26" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="800" fill="#1e3a8a" letter-spacing="0.8">LAB 07 PIPELINE: GCS OBJECT FINALIZE → EVENTARC → GEN2 CLOUD RUN FUNCTION → BIGQUERY + CLOUD LOGGING</text>
+
+  <!-- Node 1: GCS Bucket -->
+  <rect x="18" y="52" width="172" height="128" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+  <rect x="18" y="52" width="172" height="26" rx="8" fill="#dbeafe"/>
+  <text x="104" y="69" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="800" fill="#1e40af">1. CLOUD STORAGE</text>
+  <text x="104" y="95" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="9.5" font-weight="700" fill="#0f172a">gs://&lt;PROJECT_ID&gt;</text>
+  <text x="104" y="114" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="10" fill="#1d4ed8">campaigns.avro</text>
+  <text x="104" y="131" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.5" fill="#475569">1,067 bytes · Standard</text>
+  <rect x="30" y="144" width="148" height="24" rx="4" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="104" y="160" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="8.5" fill="#1e3a8a">object.v1.finalized</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="190" y1="116" x2="226" y2="116" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#arrowBlue)"/>
+
+  <!-- Node 2: GCS Service Agent / PubSub -->
+  <rect x="230" y="52" width="168" height="128" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
+  <rect x="230" y="52" width="168" height="26" rx="8" fill="#e0f2fe"/>
+  <text x="314" y="69" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="800" fill="#0369a1">2. GCS SERVICE AGENT</text>
+  <text x="314" y="95" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="8.7" fill="#0f172a">service-&lt;PROJ_NUM&gt;@</text>
+  <text x="314" y="108" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="8.5" fill="#475569">gs-project-accounts.iam</text>
+  <rect x="242" y="122" width="144" height="46" rx="4" fill="#f0f9ff" stroke="#7dd3fc"/>
+  <text x="314" y="139" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9" font-weight="700" fill="#0369a1">IAM Role Required:</text>
+  <text x="314" y="156" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="8.8" fill="#0c4a6e">roles/pubsub.publisher</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="398" y1="116" x2="434" y2="116" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#arrowBlue)"/>
+
+  <!-- Node 3: Eventarc Trigger -->
+  <rect x="438" y="44" width="184" height="144" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="2"/>
+  <rect x="438" y="44" width="184" height="26" rx="8" fill="#fef3c7"/>
+  <text x="530" y="61" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="800" fill="#92400e">3. EVENTARC TRIGGER</text>
+  <text x="530" y="86" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="8.8" font-weight="700" fill="#0f172a">loadbigqueryfromavro-746985</text>
+  <rect x="448" y="97" width="164" height="39" rx="4" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="530" y="112" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="8.6" font-weight="700" fill="#b45309">403 Fix on Bucket:</text>
+  <text x="530" y="127" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="8.2" fill="#78350f">storage.legacyBucketReader</text>
+  <rect x="448" y="142" width="164" height="36" rx="4" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="530" y="156" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="8.5" font-weight="700" fill="#1e40af">Compute Default SA:</text>
+  <text x="530" y="170" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="8.2" fill="#1e3a8a">eventarc.eventReceiver</text>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="622" y1="116" x2="656" y2="116" stroke="#d97706" stroke-width="2.2" marker-end="url(#arrowAmber)"/>
+
+  <!-- Node 4: Gen2 Cloud Run Function -->
+  <rect x="660" y="44" width="152" height="144" rx="8" fill="#ffffff" stroke="#16a34a" stroke-width="2"/>
+  <rect x="660" y="44" width="152" height="26" rx="8" fill="#dcfce7"/>
+  <text x="736" y="61" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" font-weight="800" fill="#166534">4. GEN2 FUNCTION</text>
+  <text x="736" y="86" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="8.8" font-weight="700" fill="#0f172a">loadBigQueryFromAvro</text>
+  <text x="736" y="103" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9" fill="#334155">nodejs26 · 512Mi · 540s</text>
+  <text x="736" y="121" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="8.3" fill="#15803d">CREATE_IF_NEEDED</text>
+  <text x="736" y="136" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="8.3" fill="#15803d">WRITE_TRUNCATE</text>
+  <rect x="670" y="147" width="132" height="31" rx="4" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="736" y="161" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="8" fill="#14532d">tableId = fileName</text>
+  <text x="736" y="172" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="8" fill="#14532d">.replace('.avro','')</text>
+
+  <!-- Split Arrows 4 -> 5a (BigQuery) and 5b (Cloud Logging) -->
+  <path d="M 812 92 L 838 92" stroke="#15803d" stroke-width="2.2" marker-end="url(#arrowGreen)"/>
+  <path d="M 812 152 L 838 152" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#arrowBlue)"/>
+
+  <!-- Node 5a: BigQuery -->
+  <rect x="842" y="42" width="122" height="86" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
+  <rect x="842" y="42" width="122" height="22" rx="8" fill="#dcfce7"/>
+  <text x="903" y="57" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" font-weight="800" fill="#166534">5A. BIGQUERY</text>
+  <text x="903" y="79" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="8.6" font-weight="700" fill="#0f172a">loadavro.campaigns</text>
+  <text x="903" y="96" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#15803d">10 rows loaded</text>
+  <text x="903" y="113" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="8.5" fill="#475569">185 ms · 694 B</text>
+
+  <!-- Node 5b: Cloud Logging -->
+  <rect x="842" y="138" width="122" height="82" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+  <rect x="842" y="138" width="122" height="22" rx="8" fill="#dbeafe"/>
+  <text x="903" y="153" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" font-weight="800" fill="#1e40af">5B. LOGGING</text>
+  <text x="903" y="174" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="8.5" font-weight="700" fill="#1d4ed8">POST 200 (2.14 s)</text>
+  <text x="903" y="191" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="8" fill="#334155">Created table</text>
+  <text x="903" y="204" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="8" font-weight="700" fill="#0f172a">campaigns.</text>
+
+  <!-- Bottom Legend Bar -->
+  <rect x="18" y="232" width="946" height="38" rx="6" fill="#0f172a"/>
+  <text x="34" y="255" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" font-weight="700" fill="#38bdf8">KEY ARCHITECTURAL INVARIANT:</text>
+  <text x="218" y="255" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.8" fill="#f8fafc">Zero VMs or cron schedulers — correctness depends on 3 service-agent IAM bindings, exact object naming, and idempotent WRITE_TRUNCATE loads.</text>
+</svg>
+</div>
+
+<div class="danger">
+  <div class="danger-title">Critical Pitfalls to Avoid in Lab 07 (Read Before Task 1)</div>
+  <ol class="pitfall-list">
+    <li><span class="pitfall-badge">Pitfall 1 · IAM 403</span><b>Eventarc <code>storage.buckets.get</code> HTTP 403 Deployment Failure:</b> Even after running every official Task 2 IAM command, <code>gcloud functions deploy --gen2</code> can fail with <code>Permission "storage.buckets.get" denied</code> on the Eventarc service agent. Fix immediately at <b>bucket scope</b> (project scope fails with unsupported role): <code>gcloud storage buckets add-iam-policy-binding gs://$PROJECT_ID --member="serviceAccount:service-$PROJECT_NUMBER@gcp-sa-eventarc.iam.gserviceaccount.com" --role="roles/storage.legacyBucketReader"</code> and allow 1–2 minutes for IAM propagation.</li>
+    <li><span class="pitfall-badge">Pitfall 2 · Naming</span><b>Object Filename Directly Controls BigQuery Table Name (<code>fileName.replace('.avro', '')</code>):</b> Uploading <code>campaigns (1).avro</code>, <code>my-campaigns.avro</code>, or <code>cpide-lab07-campaigns.avro</code> creates the wrong BigQuery table (or fails BigQuery identifier rules if spaces/parentheses exist). Upload the exact filename <code>campaigns.avro</code>!</li>
+    <li><span class="pitfall-badge">Pitfall 3 · Dependencies</span><b>Forgetting <code>npm install @google-cloud/storage @google-cloud/bigquery</code> Before Deploy:</b> Without <code>package.json</code> dependencies in the deployment folder, Cloud Build ships a container that crashes on startup with <code>Cannot find module</code>. (Tip: create a clean directory like <code>mkdir ~/cf &amp;&amp; cd ~/cf</code> so <code>--source .</code> does not upload home-directory dotfiles.)</li>
+    <li><span class="pitfall-badge">Pitfall 4 · Paste Syntax</span><b><code>nano index.js</code> Terminal Paste Truncation / Syntax Errors:</b> Always run <code>node --check index.js</code> before <code>gcloud functions deploy</code> so a missing closing brace from clipboard wrapping does not waste a 3-minute Cloud Build cycle.</li>
+    <li><span class="pitfall-badge">Pitfall 5 · Log Quirk</span><b><code>Job undefined completed</code> Log Message Confusion:</b> In the lab's sample <code>index.js</code>, <code>bigquery.dataset(...).table(...).load(...)</code> returns a Promise that resolves to <code>[job]</code>, so reading <code>loadJob.id</code> on the Promise prints <code>Job undefined completed. Created table campaigns.</code> even when the BigQuery load succeeded 100% — verify via <code>SELECT * FROM loadavro.campaigns</code>!</li>
+    <li><span class="pitfall-badge">Pitfall 6 · 2026 UI Drift</span><b>2026 Console UI Drift (<code>/run/functions</code> → <code>Cloud Run → Services</code>):</b> Cloud Functions 2nd Gen now lives directly under <b>Cloud Run → Services</b> (including the <b>Revision History</b> and <b>Source</b> tabs) and <b>Eventarc → Triggers</b>; legacy <code>/run/functions</code> returns URL not found.</li>
+    <li><span class="pitfall-badge">Pitfall 7 · Step 3 Grader</span><b>Known Lab Grader Defect on Step 3 (<code>Please deploy the function</code>):</b> Even with an <code>ACTIVE</code> v2 function, working Eventarc trigger, HTTP 200 logs, and all 10 rows in <code>loadavro.campaigns</code>, Step 3's legacy Qwiklabs check returns <code>Please deploy the function</code> (<code>0/40</code>, total <code>60/100</code>). Do not panic or redeploy 5 times once your function, trigger, logs, and 10-row BigQuery table are verified!</li>
+  </ol>
+</div>
+
+<h2>Setup and current UI</h2>
+<ol>
+<li>Start Trainer Prep lab 2334 and open the Google Cloud Console in an incognito window (or dedicated browser profile) using the temporary <code>student-*@qwiklabs.net</code> credentials. Accept the Workspace/Cloud terms and leave optional marketing emails off.</li>
+<li>Verify both the top-left project picker (<code>qwiklabs-gcp-01-78115f64a453</code> in this run) and the top-right account avatar before opening Cloud Shell. Multi-account browsers can silently default Cloud Shell to <code>authuser=0</code> if not verified.</li>
+<li>Inspect your lab's assigned region/zone. In this run, the lab provisioned <code>nodejs26</code> as the runtime and zone <code>us-central1-c</code>, so region <code>us-central1</code> was used consistently across Cloud Run, Eventarc, and Cloud Storage.</li>
+</ol>
+
+<h2>Task 1. Enable APIs</h2>
+<div class="step"><b>1. Configure project, region, Cloud Run platform, and Eventarc location in Cloud Shell:</b></div>
+<pre>export PROJECT_ID=$(gcloud config get-value project)
+export REGION=us-central1
+gcloud config set compute/region $REGION
+gcloud config set run/region $REGION
+gcloud config set run/platform managed
+gcloud config set eventarc/location $REGION</pre>
+
+<div class="step"><b>2. Enable all seven serverless build, runtime, messaging, and observability APIs:</b></div>
+<pre>gcloud services enable \
+  artifactregistry.googleapis.com \
+  cloudfunctions.googleapis.com \
+  cloudbuild.googleapis.com \
+  eventarc.googleapis.com \
+  run.googleapis.com \
+  logging.googleapis.com \
+  pubsub.googleapis.com</pre>
+
+<div class="result"><b>Verified output:</b> all four gcloud property updates succeeded and service operation <code>operations/acf.p2-378886373128-e6675bd8-e81f-4aaf-a302-f73fe88b4edf</code> completed cleanly under the student account.</div>
+<img src="screenshots/w01-enabled-apis.png" alt="Enabled APIs and services in Google Cloud Console">
+<p class="cap">Task 1 (Widescreen Console): APIs &amp; Services → Enabled APIs &amp; services confirming Cloud Logging, Artifact Registry, Cloud Functions, Cloud Run Admin, Eventarc, BigQuery, Cloud Pub/Sub, and Cloud Build APIs active in <code>qwiklabs-gcp-01-78115f64a453</code>.</p>
+
+<h2>Task 2. Set required permissions</h2>
+<div class="step"><b>1. Lookup the numeric project number and grant <code>roles/eventarc.eventReceiver</code> to the default Compute Engine service account:</b></div>
+<pre>export PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format='value(projectNumber)')
+
+gcloud projects add-iam-policy-binding $PROJECT_ID \
+  --member="serviceAccount:$PROJECT_NUMBER-compute@developer.gserviceaccount.com" \
+  --role="roles/eventarc.eventReceiver" \
+  --condition=None</pre>
+
+<div class="step"><b>2. Provision the Cloud Storage service agent and grant <code>roles/pubsub.publisher</code> so Storage can publish finalize events:</b></div>
+<pre>gcloud beta services identity create \
+  --service=storage.googleapis.com --project=$PROJECT_ID
+
+gcloud projects add-iam-policy-binding $PROJECT_ID \
+  --member="serviceAccount:service-$PROJECT_NUMBER@gs-project-accounts.iam.gserviceaccount.com" \
+  --role='roles/pubsub.publisher' \
+  --condition=None</pre>
+
+<div class="step"><b>3. Confirm both IAM bindings in policy output:</b></div>
+<pre>gcloud projects get-iam-policy $PROJECT_ID \
+  --flatten=bindings \
+  --filter="bindings.role:roles/eventarc.eventReceiver OR bindings.role:roles/pubsub.publisher" \
+  --format="table(bindings.role,bindings.members)"</pre>
+
+<div class="result"><b>Verified output:</b> project number <code>378886373128</code>. Principal <code>378886373128-compute@developer.gserviceaccount.com</code> holds <code>roles/eventarc.eventReceiver</code> (plus <code>Cloud Run Invoker</code> and <code>BigQuery Data Editor</code>), and <code>service-378886373128@gs-project-accounts.iam.gserviceaccount.com</code> holds <code>roles/pubsub.publisher</code>.</div>
+<img src="screenshots/w02-iam-eventarc-pubsub-bindings.png" alt="IAM page showing Compute Engine default service account with Eventarc Event Receiver">
+<p class="cap">Task 2 (Widescreen Console): IAM &amp; Admin → IAM verifying <code>378886373128-compute@developer.gserviceaccount.com</code> holds <code>Eventarc Event Receiver</code>, <code>Cloud Run Invoker</code>, and BigQuery roles alongside <code>student-01-593c2b06efc8@qwiklabs.net</code>.</p>
+
+<h2>Task 3. Create the function</h2>
+<div class="step"><b>1. Write <code>index.js</code>.</b> Use <code>nano index.js</code> (or a clean heredoc in a dedicated directory), paste the function source, and save:</div>
+<pre>/**
+* index.js Cloud Function - Avro on GCS to BQ
+*/
+const {Storage} = require('@google-cloud/storage');
+const {BigQuery} = require('@google-cloud/bigquery');
+
+const storage = new Storage();
+const bigquery = new BigQuery();
+
+exports.loadBigQueryFromAvro = async (event, context) =&gt; {
+    try {
+        // Check for valid event data and extract bucket name
+        if (!event || !event.bucket) {
+            throw new Error('Invalid event data. Missing bucket information.');
+        }
+
+        const bucketName = event.bucket;
+        const fileName = event.name;
+
+        // BigQuery configuration
+        const datasetId = 'loadavro';
+        const tableId = fileName.replace('.avro', '');
+
+        const options = {
+            sourceFormat: 'AVRO',
+            autodetect: true,
+            createDisposition: 'CREATE_IF_NEEDED',
+            writeDisposition: 'WRITE_TRUNCATE',
+        };
+
+        // Load job configuration
+        const loadJob = bigquery
+            .dataset(datasetId)
+            .table(tableId)
+            .load(storage.bucket(bucketName).file(fileName), options);
+
+        await loadJob;
+        console.log(`Job ${loadJob.id} completed. Created table ${tableId}.`);
+
+    } catch (error) {
+        console.error('Error loading data into BigQuery:', error);
+        throw error;
+    }
+};</pre>
+
+<div class="warn"><b>Inline Pitfall Check (#4):</b> Terminal paste line-wrapping in <code>nano</code> is the #1 cause of broken Cloud Build deployments in classroom deliveries. Always validate JavaScript syntax locally before running <code>gcloud functions deploy</code>!</div>
+
+<div class="step"><b>2. Validate syntax and exact byte count before deploying:</b></div>
+<pre>node --check index.js
+wc -c index.js
+sha256sum index.js</pre>
+<div class="result"><b>Verified output:</b> <code>node --check index.js</code> exited 0 (<code>INDEX_JS_SYNTAX_OK</code>); byte size <code>1323 index.js</code>; SHA-256 <code>f223c63dbbf469023971ddfb852287154cf0d5f025d8725a98b74e0f6ffb338b</code>.</div>
+<div class="result"><b>Checkpoint 1 — Create a Cloud function:</b> <code>Running Step successful. Time =&gt; 1.401719197 Points =&gt; 30 Message =&gt; Assessment Completed!</code></div>
+<img class="checkpoint" src="screenshots/s04-checkpoint-1-30.png" alt="Checkpoint 1 awarded 30 points">
+
+<h2>Task 4. Create a Cloud Storage bucket and BigQuery dataset</h2>
+<pre>gcloud storage buckets create gs://$PROJECT_ID --location=$REGION
+bq mk -d loadavro</pre>
+<div class="result"><b>Verified output:</b> <code>Creating gs://qwiklabs-gcp-01-78115f64a453/...</code> (Standard class in <code>us-central1</code>) and <code>Dataset 'qwiklabs-gcp-01-78115f64a453:loadavro' successfully created.</code> (Ignore any non-blocking Python <code>RequestsDependencyWarning</code> printed by <code>bq</code> before the success line.)</div>
+<div class="result"><b>Checkpoint 2 — Create a Cloud Storage bucket and BigQuery dataset:</b> <code>Running Step successful. Time =&gt; 1.87978985 Points =&gt; 30 Message =&gt; Assessment Completed!</code></div>
+<img class="checkpoint" src="screenshots/s05-checkpoint-2-30.png" alt="Checkpoint 2 awarded 30 points">
+
+<h2>Task 5. Deploy your function</h2>
+<div class="step"><b>1. Install Node.js client libraries in the same folder as <code>index.js</code> (avoids Pitfall #3):</b></div>
+<pre>npm install @google-cloud/storage @google-cloud/bigquery</pre>
+<div class="result"><b>Verified output:</b> <code>added 67 packages in 7s</code> (creating <code>package.json</code> with <code>@google-cloud/bigquery</code> and <code>@google-cloud/storage</code>).</div>
+
+<div class="step"><b>2. Pre-empt (or repair) the Eventarc <code>storage.buckets.get</code> HTTP 403 error (Pitfall #1):</b></div>
+<div class="warn"><b>Observed deployment failure &amp; verified fix:</b> Running <code>gcloud functions deploy</code> immediately after Task 4 failed with HTTP 403: <code>Permission "storage.buckets.get" denied ... Please verify that the bucket exists and that the Eventarc service account has permission.</code> Granting <code>roles/storage.legacyBucketReader</code> at project level fails because legacy bucket roles only apply at bucket scope. Grant it directly on <code>gs://$PROJECT_ID</code>:</div>
+<pre>gcloud storage buckets add-iam-policy-binding gs://$PROJECT_ID \
+  --member="serviceAccount:service-$PROJECT_NUMBER@gcp-sa-eventarc.iam.gserviceaccount.com" \
+  --role="roles/storage.legacyBucketReader"</pre>
+
+<img src="screenshots/w03-gcs-bucket-permissions-fix.png" alt="Cloud Storage bucket Permissions tab showing Eventarc Service Agent with Storage Legacy Bucket Reader">
+<p class="cap">Task 5 IAM Fix (Widescreen Console): Bucket <code>qwiklabs-gcp-01-78115f64a453</code> → Permissions tab confirming <code>service-378886373128@gcp-sa-eventarc.iam.gserviceaccount.com</code> holds <code>Storage Legacy Bucket Reader</code>.</p>
+
+<div class="step"><b>3. Deploy the 2nd Gen Cloud Run function on <code>nodejs26</code>:</b></div>
+<pre>gcloud functions deploy loadBigQueryFromAvro \
+  --gen2 \
+  --runtime nodejs26 \
+  --source . \
+  --region $REGION \
+  --trigger-resource gs://$PROJECT_ID \
+  --trigger-event google.storage.object.finalize \
+  --memory=512Mi \
+  --timeout=540s \
+  --service-account=$PROJECT_NUMBER-compute@developer.gserviceaccount.com \
+  --quiet</pre>
+
+<div class="result"><b>Verified deployment:</b> state <code>ACTIVE</code>; revision <code>loadbigqueryfromavro-00001-koy</code>; endpoint <code>https://us-central1-qwiklabs-gcp-01-78115f64a453.cloudfunctions.net/loadBigQueryFromAvro</code>; base image <code>nodejs26</code>; timeout 540 seconds.</div>
+
+<img src="screenshots/w05-cloud-run-service-overview.png" alt="Cloud Run service revision history showing active revision loadbigqueryfromavro-00001-koy">
+<p class="cap">Task 5 Service Health (Widescreen Console): Cloud Run → Services → <code>loadbigqueryfromavro</code> → Revision History showing active revision <code>loadbigqueryfromavro-00001-koy</code> ("Deployed by Cloud Run functions using gcloud", 540 s timeout, <code>nodejs26</code>).</p>
+
+<img src="screenshots/w06-cloud-run-source-indexjs.png" alt="Cloud Run Source tab showing deployed index.js">
+<p class="cap">Task 5 Deployed Code (Widescreen Console): Cloud Run → <code>loadbigqueryfromavro</code> → Source tab inspecting the live <code>index.js</code> entry point <code>loadBigQueryFromAvro</code>.</p>
+
+<img src="screenshots/w07-cloud-run-source-packagejson.png" alt="Cloud Run Source tab showing deployed package.json">
+<p class="cap">Task 5 Dependencies (Widescreen Console): Cloud Run → <code>loadbigqueryfromavro</code> → Source tab confirming <code>package.json</code> includes <code>@google-cloud/bigquery</code> (<code>^9.6.1</code>) and <code>@google-cloud/storage</code> (<code>^9.0.0</code>).</p>
+
+<div class="step"><b>4. Verify the Eventarc trigger via CLI and Console:</b></div>
+<pre>gcloud eventarc triggers list --location=$REGION</pre>
+<div class="result"><b>Verified trigger:</b> <code>loadbigqueryfromavro-746985</code> in <code>us-central1</code>; provider <code>Cloud Storage</code>; destination platform <code>Cloud Run functions</code> → <code>loadBigQueryFromAvro (us-central1)</code>; event type <code>google.cloud.storage.object.v1.finalized</code>; service account <code>378886373128-compute@developer.gserviceaccount.com</code>.</div>
+
+<img src="screenshots/w08-eventarc-trigger-active.png" alt="Eventarc Triggers showing loadbigqueryfromavro-746985">
+<p class="cap">Task 5 Trigger Verification (Widescreen Console): Eventarc → Triggers showing <code>loadbigqueryfromavro-746985</code> routing <code>google.cloud.storage.object.v1.finalized</code> events to <code>loadBigQueryFromAvro</code>.</p>
+
+<h2>Task 6. Confirm that the data was loaded into BigQuery</h2>
+<div class="step"><b>1. Download <code>campaigns.avro</code> and copy it into the monitored bucket:</b></div>
+<pre>wget https://storage.googleapis.com/cloud-training/dataengineering/lab_assets/idegc/campaigns.avro
+gcloud storage cp campaigns.avro gs://$PROJECT_ID</pre>
+
+<div class="warn"><b>Observed Filename Trap (Pitfall #2 in Action):</b> An earlier test upload named <code>cpide-lab07-campaigns.avro</code> caused <code>fileName.replace('.avro', '')</code> to create table <code>loadavro.cpide-lab07-campaigns</code> instead of <code>loadavro.campaigns</code>! Uploading the exact object name <code>campaigns.avro</code> (1,067 bytes) immediately created <code>loadavro.campaigns</code>.</div>
+
+<img src="screenshots/w04-gcs-bucket-objects-avro.png" alt="Cloud Storage bucket Objects tab showing campaigns.avro">
+<p class="cap">Task 6 Storage Upload (Widescreen Console): Bucket <code>qwiklabs-gcp-01-78115f64a453</code> → Objects tab showing <code>campaigns.avro</code> (1.1 KB / 1,067 B) alongside the earlier prefixed test object that demonstrated <code>fileName.replace('.avro', '')</code>.</p>
+
+<div class="step"><b>2. Inspect the autodetected schema and query <code>loadavro.campaigns</code>:</b></div>
+<pre>bq query --use_legacy_sql=false \
+  'SELECT * FROM `loadavro.campaigns`;'</pre>
+
+<img src="screenshots/w09-bigquery-campaigns-schema.png" alt="BigQuery Studio showing loadavro.campaigns schema">
+<p class="cap">Task 6 Schema Verification (Widescreen Console): BigQuery Studio → <code>loadavro.campaigns</code> Schema tab confirming all 7 Avro-derived columns (<code>created_at</code>, <code>period</code>, <code>campaign_name</code>, <code>amount</code>, <code>advertising_channel</code>, <code>bid_type</code>, <code>id</code>).</p>
+
+<div class="result"><b>Verified query output:</b> all <b>10 rows</b> returned in <code>185 ms</code>, matching the official dataset verbatim:</div>
+<table>
+<thead><tr><th>created_at</th><th>period</th><th>campaign_name</th><th>amount</th><th>advertising_channel</th><th>bid_type</th><th>id</th></tr></thead>
+<tbody>
+<tr><td>2020-09-17</td><td>90</td><td>NA - Video - Other</td><td>41</td><td>Video</td><td>CPC</td><td>81</td></tr>
+<tr><td>2021-01-19</td><td>30</td><td>NA - Video - Promo</td><td>325</td><td>Video</td><td>CPC</td><td>137</td></tr>
+<tr><td>2021-06-28</td><td>30</td><td>NA - Video - Promo</td><td>78</td><td>Video</td><td>CPC</td><td>214</td></tr>
+<tr><td>2021-03-15</td><td>30</td><td>EU - Search - Brand</td><td>465</td><td>Search</td><td>CPC</td><td>170</td></tr>
+<tr><td>2022-01-01</td><td>30</td><td>EU - Search - Brand</td><td>83</td><td>Search</td><td>CPC</td><td>276</td></tr>
+<tr><td>2020-02-18</td><td>30</td><td>EU - Search - Brand</td><td>30</td><td>Search</td><td>CPC</td><td>25</td></tr>
+<tr><td>2021-06-08</td><td>30</td><td>EU - Search - Brand</td><td>172</td><td>Search</td><td>CPC</td><td>201</td></tr>
+<tr><td>2020-11-29</td><td>60</td><td>EU - Search - Other</td><td>83</td><td>Search</td><td>CPC</td><td>115</td></tr>
+<tr><td>2021-09-11</td><td>30</td><td>EU - Search - Other</td><td>86</td><td>Search</td><td>CPC</td><td>237</td></tr>
+<tr><td>2022-02-17</td><td>30</td><td>EU - Search - Other</td><td>64</td><td>Search</td><td>CPC</td><td>296</td></tr>
+</tbody>
+</table>
+<div>
+  <span class="kpi">185 ms</span>
+  <span class="kpi">694 B processed</span>
+  <span class="kpi">10 MB billed</span>
+  <span class="kpi">9 slot milliseconds</span>
+  <span class="kpi">10 rows</span>
+</div>
+
+<img src="screenshots/w10-bigquery-campaigns-results.png" alt="BigQuery Studio query results for loadavro.campaigns">
+<p class="cap">Task 6 Query Results (Widescreen Console): <code>SELECT * FROM `loadavro.campaigns`;</code> returning 1–10 of 10 rows in BigQuery Studio.</p>
+
+<img src="screenshots/w11-bigquery-job-metrics.png" alt="BigQuery Studio Job information tab">
+<p class="cap">Task 6 Job Telemetry (Widescreen Console): Job information proving execution by <code>student-01-593c2b06efc8@qwiklabs.net</code> — 185 ms duration, 694 B processed, 10 MB on-demand billing minimum, and 9 slot milliseconds.</p>
+
+<h2>Task 7. View logs</h2>
+<div class="step"><b>Query Cloud Run function execution logs via CLI or Logs Explorer:</b></div>
+<pre>gcloud logging read "resource.labels.service_name=loadBigQueryFromAvro"</pre>
+<div class="result"><b>Verified execution receipt:</b>
+<ul>
+<li><code>2026-12-06 19:01:00.641</code> — <code>POST 200</code> (82 B response in <code>2.141 s</code>) via <code>__GCP_CloudEventsMode=GCS_NOTIFICATION</code></li>
+<li><code>2026-12-06 19:01:02.794</code> — <code>Job undefined completed. Created table campaigns.</code></li>
+</ul></div>
+
+<img src="screenshots/w12-logs-explorer-execution.png" alt="Logs Explorer showing HTTP 200 invocation and Created table campaigns">
+<p class="cap">Task 7 Execution Logs (Widescreen Console): Observability → Logs Explorer showing autoscaling startup, TCP health probe, <code>POST 200</code> CloudEvent delivery, and <code>Job undefined completed. Created table campaigns.</code></p>
+
+<div class="note"><b>Why <code>Job undefined</code> prints on a 100% successful load (Pitfall #5):</b> In <code>@google-cloud/bigquery</code>, <code>table.load(...)</code> returns a Promise resolving to <code>[job, apiResponse]</code>. Because the lab's sample assigns the Promise itself to <code>loadJob</code> and awaits it without destructuring <code>const [job] = await ...</code>, <code>loadJob.id</code> evaluates to <code>undefined</code>. In production code, write <code>const [job] = await bigquery.dataset(datasetId).table(tableId).load(...); console.log(job.id);</code>.</div>
+
+<h2>Production design patterns vs. anti-patterns (Northwell Health context)</h2>
+<p>In healthcare data engineering (such as ingesting clinical HL7v2/FHIR extracts, payer claims drops, or outreach Avro files into BigQuery), serverless event triggers are ideal for low-frequency object arrivals—provided teams apply three production safeguards:</p>
+
+<div class="pattern-grid">
+  <div class="pat-card pat-good">
+    <div class="pat-head">✓ Production Design Pattern 1</div>
+    <div class="pat-title">Idempotent Loads &amp; Event-ID Deduplication</div>
+    <div>Use <code>WRITE_TRUNCATE</code> on per-file staging tables (or <code>MERGE</code> keyed by CloudEvent ID + business primary key) so Eventarc's <i>at-least-once</i> delivery never creates duplicate clinical or campaign rows on retry.</div>
+  </div>
+  <div class="pat-card pat-bad">
+    <div class="pat-head">✕ Anti-Pattern 1</div>
+    <div class="pat-title">Blind <code>WRITE_APPEND</code> Without Deduplication</div>
+    <div>Appending directly to a production fact table on every CloudEvent duplicates rows whenever transient network latency triggers an automatic Eventarc/Pub/Sub redelivery.</div>
+  </div>
+</div>
+
+<div class="pattern-grid">
+  <div class="pat-card pat-good">
+    <div class="pat-head">✓ Production Design Pattern 2</div>
+    <div class="pat-title">Micro-Batching &amp; Quota-Aware Concurrency</div>
+    <div>Enforce Cloud Run <code>--max-instances</code> and buffer high-frequency HL7/Avro bursts via Pub/Sub + Dataflow or scheduled GCS wildcard loads, staying well under BigQuery's 1,500 load jobs/table/day limit.</div>
+  </div>
+  <div class="pat-card pat-bad">
+    <div class="pat-head">✕ Anti-Pattern 2</div>
+    <div class="pat-title">Unbounded Per-File BigQuery Load Jobs</div>
+    <div>Triggering one BigQuery <code>table.load()</code> per tiny object during a 10,000-file backfill exhausts BigQuery table load quotas and triggers HTTP 429 rate-limit storms.</div>
+  </div>
+</div>
+
+<div class="pattern-grid">
+  <div class="pat-card pat-good">
+    <div class="pat-head">✓ Production Design Pattern 3</div>
+    <div class="pat-title">Allowlisted Routing, Clean Source Dir &amp; DLQ</div>
+    <div>Deploy from an isolated directory containing only <code>index.js</code> + <code>package.json</code>, validate object prefixes/extensions against an allowlist, and route poison files to a Pub/Sub Dead-Letter Queue (DLQ).</div>
+  </div>
+  <div class="pat-card pat-bad">
+    <div class="pat-head">✕ Anti-Pattern 3</div>
+    <div class="pat-title">Raw Filename-to-Table Mapping &amp; <code>$HOME</code> Deploy</div>
+    <div>Deriving table IDs blindly from <code>fileName.replace('.avro','')</code> lets stray uploads create unintended tables (or crash on invalid characters), while <code>--source .</code> in <code>~</code> ships hidden dotfiles.</div>
+  </div>
+</div>
+
+<h2>Activity checks, grader diagnostic, and final score</h2>
+<table>
+<thead><tr><th>Trainer Activity Check</th><th>Observed Grader Output</th><th>Points</th></tr></thead>
+<tbody>
+<tr><td>Step 1 — Create a Cloud function</td><td><code>Assessment Completed!</code> (Time: 1.401719197 s)</td><td>30 / 30</td></tr>
+<tr><td>Step 2 — Create a Cloud Storage bucket and BigQuery dataset</td><td><code>Assessment Completed!</code> (Time: 1.87978985 s)</td><td>30 / 30</td></tr>
+<tr><td>Step 3 — Deploy your function</td><td><code>Please deploy the function</code> (verified before and after dropping accidental table <code>loadavro.cpide-lab07-campaigns</code>; Time: 1.995544745 s)</td><td>0 / 40</td></tr>
+<tr><td><b>Total recorded by lab instance</b></td><td><b>60/100</b></td><td><b>60 / 100</b></td></tr>
+</tbody>
+</table>
+<img class="checkpoint" src="screenshots/s10-checkpoint-3-zero-deploy-message.png" alt="Final activity check returned zero points with Please deploy the function">
+<div class="warn"><b>Verified Grader Diagnostic:</b> Inspection of Cloud Run service <code>loadbigqueryfromavro</code> confirms it is a genuine Cloud Functions v2 resource (<code>goog-managed-by: cloudfunctions</code>, URL <code>https://us-central1-qwiklabs-gcp-01-78115f64a453.cloudfunctions.net/loadBigQueryFromAvro</code>). Deleting the extra accidental table <code>loadavro.cpide-lab07-campaigns</code> so only <code>loadavro.campaigns</code> (10 rows) remained in <code>loadavro</code> and re-running <code>Run Step 3</code> still returned <code>Please deploy the function</code> (<code>0/40</code>). This confirms a Qwiklabs legacy v1-vs-gen2 assessment script mismatch following the November 12, 2026 lab update.</div>
+
+<h2>Optional challenge</h2>
+<p>No optional challenge is present in the official lab text. All seven required tasks and all three activity checks were executed and verified against live Google Cloud resources.</p>
+
+<h2>Troubleshooting and classroom reference</h2>
+<table class="long">
+<thead><tr><th>Symptom</th><th>Root Cause</th><th>Verified Resolution</th></tr></thead>
+<tbody>
+<tr><td>Deploy fails with HTTP 403 <code>Permission "storage.buckets.get" denied</code></td><td>Eventarc service agent lacks bucket read metadata permission on the trigger bucket.</td><td>Run <code>gcloud storage buckets add-iam-policy-binding gs://$PROJECT_ID --member="serviceAccount:service-$PROJECT_NUMBER@gcp-sa-eventarc.iam.gserviceaccount.com" --role="roles/storage.legacyBucketReader"</code>, wait 1–2 min, and redeploy.</td></tr>
+<tr><td><code>Role roles/storage.legacyBucketReader is not supported for this resource</code></td><td>Role was applied via <code>gcloud projects add-iam-policy-binding</code> instead of bucket scope.</td><td>Apply <code>roles/storage.legacyBucketReader</code> with <code>gcloud storage buckets add-iam-policy-binding gs://$PROJECT_ID ...</code>.</td></tr>
+<tr><td>Uploaded Avro file creates wrong table or fails load</td><td><code>tableId = fileName.replace('.avro', '')</code> maps object name directly to table ID.</td><td>Upload the file named exactly <code>campaigns.avro</code> (no browser <code>(1)</code> suffixes or prefixes).</td></tr>
+<tr><td>Container fails startup with <code>Cannot find module '@google-cloud/...'</code></td><td><code>npm install</code> was skipped or run in a different directory than <code>index.js</code>.</td><td>Run <code>npm install @google-cloud/storage @google-cloud/bigquery</code> in the function folder and verify <code>package.json</code> before deploying.</td></tr>
+<tr><td>Cloud Build fails syntax parse after editing in <code>nano</code></td><td>Clipboard paste truncated closing <code>};</code> or wrapped a comment line.</td><td>Run <code>node --check index.js</code> locally in Cloud Shell before every <code>gcloud functions deploy</code>.</td></tr>
+<tr><td>Logs print <code>Job undefined completed. Created table campaigns.</code></td><td>Sample code reads <code>.id</code> on an un-destructured Promise from <code>table.load()</code>.</td><td>Normal for the lab's sample code; verify <code>POST 200</code> in Logs Explorer and 10 rows in <code>loadavro.campaigns</code>.</td></tr>
+<tr><td><code>/run/functions</code> returns URL not found</td><td>2026 Cloud Console consolidated 2nd Gen functions into Cloud Run.</td><td>Open <b>Cloud Run → Services → loadbigqueryfromavro</b> (check <b>Revision History</b> and <b>Source</b> tabs) and <b>Eventarc → Triggers</b>.</td></tr>
+<tr><td>Step 3 check stays at <code>0/40</code> (<code>Please deploy the function</code>)</td><td>Legacy Qwiklabs Step 3 checker defect on <code>--gen2</code> / <code>nodejs26</code> lab revision.</td><td>Confirm active Cloud Run service, Eventarc trigger, 10 rows in <code>loadavro.campaigns</code>, and HTTP 200 logs; do not redeploy repeatedly.</td></tr>
+</tbody>
+</table>
+
+<p class="sub" style="margin-top:6mm">Walkthrough captured and upgraded with 2x Retina widescreen console evidence for Imran Ahmad's Google / Northwell Health CPIDE delivery (December 8, 2026). Trainer Prep lab 2334 instance remains active for live demonstration.</p>
+</body>
+</html>

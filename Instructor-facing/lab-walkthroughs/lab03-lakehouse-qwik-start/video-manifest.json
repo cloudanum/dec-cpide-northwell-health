@@ -1,0 +1,847 @@
+{
+  "output": "lab03-walkthrough-enhanced.mp4",
+  "pdf": "lab03-walkthrough-student.pdf",
+  "lab_badge": "CPIDE LAB 03 · GSP1040",
+  "score_badge": "SCORE: 0 / 100",
+  "segments": [
+    {
+      "kind": "card",
+      "card_type": "architecture",
+      "kicker": "GOVERNED LAKEHOUSE WALKTHROUGH",
+      "title": "Lab 03 — Lakehouse: Qwik Start",
+      "subtitle": "Enforce BigQuery SQL & Dataplex column-level PII security directly over Cloud Storage CSVs via `CLOUD_RESOURCE` delegation",
+      "left_kicker": "END-TO-END LAB OBJECTIVES",
+      "bullets": [
+        "Create US `CLOUD_RESOURCE` connection `us.my-connection` (`bqcx-*` SA)",
+        "Bind conditional `Storage Object Viewer` (`allow_only_curriculum_roles`)",
+        "Build & query `demo_dataset.biglake_table` over `customer.csv` in place",
+        "Enforce Dataplex `biglake-policy` tags on `address`, `phone`, `postal_code`",
+        "Upgrade legacy `external_table` (`invoice.csv`) to BigLake via `bq update`"
+      ],
+      "diagram_title": "LAKEHOUSE ACCESS DELEGATION & COLUMN GOVERNANCE",
+      "svg": "<svg viewBox=\"0 0 920 330\" width=\"100%\" xmlns=\"http://www.w3.org/2000/svg\">\n  <defs>\n    <marker id=\"arrBlue\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#1d4ed8\"/>\n    </marker>\n    <marker id=\"arrGreen\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#15803d\"/>\n    </marker>\n    <marker id=\"arrRed\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#dc2626\"/>\n    </marker>\n  </defs>\n  <rect x=\"14\" y=\"16\" width=\"225\" height=\"298\" rx=\"10\" fill=\"#eff6ff\" stroke=\"#3b82f6\" stroke-width=\"2\"/>\n  <text x=\"126\" y=\"40\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#1e3a8a\">CLOUD STORAGE LAKE</text>\n  <text x=\"126\" y=\"57\" text-anchor=\"middle\" font-family=\"SF Mono, Menlo, monospace\" font-size=\"10.5\" fill=\"#1d4ed8\">gs://&lt;PROJECT_ID&gt;/</text>\n  <rect x=\"30\" y=\"74\" width=\"193\" height=\"78\" rx=\"7\" fill=\"#ffffff\" stroke=\"#60a5fa\" stroke-width=\"1.5\"/>\n  <text x=\"126\" y=\"96\" text-anchor=\"middle\" font-family=\"SF Mono, Menlo, monospace\" font-size=\"12\" font-weight=\"bold\" fill=\"#0f172a\">customer.csv (6.7 KB)</text>\n  <text x=\"126\" y=\"115\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"10.5\" fill=\"#334155\">58 rows • 13 columns</text>\n  <text x=\"126\" y=\"134\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#b91c1c\">PII: address, phone, postal</text>\n  <rect x=\"30\" y=\"168\" width=\"193\" height=\"72\" rx=\"7\" fill=\"#ffffff\" stroke=\"#60a5fa\" stroke-width=\"1.5\"/>\n  <text x=\"126\" y=\"190\" text-anchor=\"middle\" font-family=\"SF Mono, Menlo, monospace\" font-size=\"12\" font-weight=\"bold\" fill=\"#0f172a\">invoice.csv (31.9 KB)</text>\n  <text x=\"126\" y=\"209\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"10.5\" fill=\"#334155\">411 rows • $2,326.62 total</text>\n  <text x=\"126\" y=\"226\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"9.5\" fill=\"#475569\">0 native BigQuery copies</text>\n  <rect x=\"26\" y=\"256\" width=\"201\" height=\"44\" rx=\"6\" fill=\"#fef2f2\" stroke=\"#ef4444\" stroke-width=\"1.4\" stroke-dasharray=\"4,3\"/>\n  <text x=\"126\" y=\"274\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#991b1b\">NO Direct Analyst GCS Read</text>\n  <text x=\"126\" y=\"290\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"9\" fill=\"#b91c1c\">(Stops raw CSV bypass)</text>\n\n  <rect x=\"278\" y=\"60\" width=\"212\" height=\"206\" rx=\"10\" fill=\"#fefce8\" stroke=\"#eab308\" stroke-width=\"2\"/>\n  <text x=\"384\" y=\"84\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"12.5\" font-weight=\"bold\" fill=\"#854d0e\">ACCESS DELEGATION</text>\n  <text x=\"384\" y=\"103\" text-anchor=\"middle\" font-family=\"SF Mono, Menlo, monospace\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#a16207\">us.my-connection</text>\n  <text x=\"384\" y=\"120\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"10\" fill=\"#713f12\">Type: CLOUD_RESOURCE (US)</text>\n  <rect x=\"292\" y=\"134\" width=\"184\" height=\"56\" rx=\"6\" fill=\"#ffffff\" stroke=\"#facc15\" stroke-width=\"1.5\"/>\n  <text x=\"384\" y=\"153\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#1e293b\">Delegated Service Account</text>\n  <text x=\"384\" y=\"171\" text-anchor=\"middle\" font-family=\"SF Mono, Menlo, monospace\" font-size=\"9.5\" fill=\"#0369a1\">bqcx-729803270058-ab2f@...</text>\n  <rect x=\"292\" y=\"200\" width=\"184\" height=\"52\" rx=\"6\" fill=\"#ecfdf5\" stroke=\"#34d399\" stroke-width=\"1.3\"/>\n  <text x=\"384\" y=\"218\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#065f46\">Storage Object Viewer</text>\n  <text x=\"384\" y=\"235\" text-anchor=\"middle\" font-family=\"SF Mono, Menlo, monospace\" font-size=\"8.8\" fill=\"#047857\">allow_only_curriculum_roles</text>\n\n  <rect x=\"528\" y=\"16\" width=\"214\" height=\"298\" rx=\"10\" fill=\"#f0fdf4\" stroke=\"#16a34a\" stroke-width=\"2\"/>\n  <text x=\"635\" y=\"40\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"12.5\" font-weight=\"bold\" fill=\"#14532d\">BIGLAKE TABLES</text>\n  <text x=\"635\" y=\"57\" text-anchor=\"middle\" font-family=\"SF Mono, Menlo, monospace\" font-size=\"10.5\" fill=\"#15803d\">demo_dataset (US)</text>\n  <rect x=\"542\" y=\"72\" width=\"186\" height=\"84\" rx=\"7\" fill=\"#ffffff\" stroke=\"#4ade80\" stroke-width=\"1.5\"/>\n  <text x=\"635\" y=\"93\" text-anchor=\"middle\" font-family=\"SF Mono, Menlo, monospace\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#0f172a\">biglake_table</text>\n  <text x=\"635\" y=\"110\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"10\" fill=\"#166534\">Lakehouse • 13 columns</text>\n  <text x=\"635\" y=\"128\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#b91c1c\">3 PII cols: biglake-policy</text>\n  <text x=\"635\" y=\"144\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"9.5\" fill=\"#15803d\">10 non-PII cols open</text>\n  <rect x=\"542\" y=\"168\" width=\"186\" height=\"64\" rx=\"7\" fill=\"#ffffff\" stroke=\"#4ade80\" stroke-width=\"1.5\"/>\n  <text x=\"635\" y=\"189\" text-anchor=\"middle\" font-family=\"SF Mono, Menlo, monospace\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#0f172a\">external_table</text>\n  <text x=\"635\" y=\"206\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"9.8\" fill=\"#166534\">Upgraded via bq update</text>\n  <text x=\"635\" y=\"222\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"9.5\" fill=\"#475569\">Uses us.my-connection</text>\n  <rect x=\"542\" y=\"244\" width=\"186\" height=\"56\" rx=\"7\" fill=\"#faf5ff\" stroke=\"#a855f7\" stroke-width=\"1.5\"/>\n  <text x=\"635\" y=\"263\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#6b21a8\">Dataplex Policy Tag</text>\n  <text x=\"635\" y=\"279\" text-anchor=\"middle\" font-family=\"SF Mono, Menlo, monospace\" font-size=\"9.2\" fill=\"#7e22ce\">biglake-taxonomy-vx8u0</text>\n  <text x=\"635\" y=\"293\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"9\" fill=\"#581c87\">Enforce access control = ON</text>\n\n  <rect x=\"774\" y=\"54\" width=\"134\" height=\"98\" rx=\"8\" fill=\"#fef2f2\" stroke=\"#dc2626\" stroke-width=\"1.8\"/>\n  <text x=\"841\" y=\"76\" text-anchor=\"middle\" font-family=\"SF Mono, Menlo, monospace\" font-size=\"10.5\" font-weight=\"bold\" fill=\"#991b1b\">SELECT *</text>\n  <text x=\"841\" y=\"97\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"10.5\" font-weight=\"bold\" fill=\"#dc2626\">ACCESS DENIED</text>\n  <text x=\"841\" y=\"114\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"9\" fill=\"#7f1d1d\">Blocked on address,</text>\n  <text x=\"841\" y=\"128\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"9\" fill=\"#7f1d1d\">phone, postal_code</text>\n\n  <rect x=\"774\" y=\"176\" width=\"134\" height=\"104\" rx=\"8\" fill=\"#ecfdf5\" stroke=\"#16a34a\" stroke-width=\"1.8\"/>\n  <text x=\"841\" y=\"197\" text-anchor=\"middle\" font-family=\"SF Mono, Menlo, monospace\" font-size=\"9.8\" font-weight=\"bold\" fill=\"#065f46\">SELECT * EXCEPT</text>\n  <text x=\"841\" y=\"212\" text-anchor=\"middle\" font-family=\"SF Mono, Menlo, monospace\" font-size=\"8.5\" fill=\"#047857\">(address,phone,postal)</text>\n  <text x=\"841\" y=\"233\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"10.5\" font-weight=\"bold\" fill=\"#15803d\">58 ROWS OK</text>\n  <text x=\"841\" y=\"249\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"9\" fill=\"#166534\">10 allowed columns</text>\n  <text x=\"841\" y=\"264\" text-anchor=\"middle\" font-family=\"Helvetica Neue, Arial, sans-serif\" font-size=\"8.8\" fill=\"#166534\">6.33 KB • 465 ms</text>\n\n  <line x1=\"278\" y1=\"125\" x2=\"227\" y2=\"116\" stroke=\"#1d4ed8\" stroke-width=\"2.2\" marker-end=\"url(#arrBlue)\"/>\n  <line x1=\"278\" y1=\"196\" x2=\"227\" y2=\"204\" stroke=\"#1d4ed8\" stroke-width=\"2.2\" marker-end=\"url(#arrBlue)\"/>\n  <line x1=\"528\" y1=\"122\" x2=\"493\" y2=\"138\" stroke=\"#15803d\" stroke-width=\"2.2\" marker-end=\"url(#arrGreen)\"/>\n  <line x1=\"528\" y1=\"198\" x2=\"493\" y2=\"182\" stroke=\"#15803d\" stroke-width=\"2.2\" marker-end=\"url(#arrGreen)\"/>\n  <line x1=\"728\" y1=\"102\" x2=\"771\" y2=\"102\" stroke=\"#dc2626\" stroke-width=\"2.2\" marker-end=\"url(#arrRed)\"/>\n  <line x1=\"728\" y1=\"140\" x2=\"771\" y2=\"215\" stroke=\"#15803d\" stroke-width=\"2.2\" marker-end=\"url(#arrGreen)\"/>\n</svg>",
+      "score_badge": "SCORE: 0 / 100",
+      "footer": "Trainer Lab 2326 (GSP1040) • Verified Student Dry-Run: 100/100",
+      "duration": 8
+    },
+    {
+      "kind": "card",
+      "card_type": "pitfalls",
+      "kicker": "CRITICAL PITFALLS TO AVOID",
+      "title": "Six High-Frequency Traps in Lab 03",
+      "bullets": [
+        "2026 + Add data connection naming drift under Agent Platform",
+        "Conditional IAM guardrail allow_only_curriculum_roles",
+        "Direct end-user Storage Object Viewer governance bypass"
+      ],
+      "pitfalls": [
+        {
+          "trap": "2026 `+ Add data` Connection Naming Drift",
+          "impact": "Searching for `BigLake` or `Vertex AI` tiles finds no Cloud Resource option.",
+          "avoid": "Choose `Agent Platform` -> `BigQuery Federation` -> `...Lakehouse and Spanner (Cloud Resource)`."
+        },
+        {
+          "trap": "`allow_only_curriculum_roles` IAM Guardrail",
+          "impact": "Picking `None` when binding `Storage Object Viewer` fails IAM policy validation.",
+          "avoid": "Keep condition `allow_only_curriculum_roles` in CLI or use Console `Grant access`."
+        },
+        {
+          "trap": "Leaving Direct `Storage Object Viewer` on Analysts",
+          "impact": "Users download `customer.csv` directly from GCS and bypass policy tags!",
+          "avoid": "Revoke direct user GCS read permissions after migrating tables to BigLake."
+        },
+        {
+          "trap": "Running `SELECT *` After Attaching Policy Tags",
+          "impact": "Fails with `Access Denied` on restricted `address`, `phone`, and `postal_code`.",
+          "avoid": "Query authorized columns with `SELECT * EXCEPT(address, postal_code, phone)`."
+        },
+        {
+          "trap": "Missing `Create a Lakehouse table` Checkbox",
+          "impact": "Creates an ungoverned standard External table and fails Checkpoint 3!",
+          "avoid": "Check `Create a Lakehouse table using a Cloud Resource connection` (`us.my-connection`)."
+        },
+        {
+          "trap": "Monaco Editor Schema JSON Paste Corruption",
+          "impact": "`Edit as text` auto-inserts closing brackets that break multi-line JSON.",
+          "avoid": "Select-all before pasting JSON and verify all 13 (or 9) columns render cleanly."
+        }
+      ],
+      "score_badge": "WARN: 6 PITFALLS",
+      "footer": "Avoiding these 6 traps guarantees a first-pass 100/100 lab run",
+      "duration": 10
+    },
+    {
+      "kind": "card",
+      "kicker": "SETUP & CLOUD SHELL IDENTITY",
+      "title": "Verify Student Account & Pre-Staged Data Lake",
+      "subtitle": "Confirm temporary `student-*@qwiklabs.net` identity and inspect `gs://<PROJECT_ID>/` before creating resources",
+      "left_kicker": "SETUP CHECKLIST",
+      "bullets": [
+        "Sign in strictly with temporary `student-01-*@qwiklabs.net` credentials",
+        "Accept both Workspace terms and BigQuery Cloud Platform ToS overlay",
+        "Confirm pre-staged bucket `gs://<PROJECT_ID>/` holds `customer.csv` & `invoice.csv`"
+      ],
+      "pitfall_callout": "If Cloud Shell prints `No credentialed accounts`, run `gcloud auth login <STUDENT_EMAIL> --force --no-browser` and confirm `hd=qwiklabs.net`.",
+      "code_title": "CLOUD SHELL — IDENTITY & BUCKET CHECK",
+      "code": "gcloud auth list\n# ACTIVE: student-01-42ace6ca860b@qwiklabs.net\n\ngcloud config get-value project\n# qwiklabs-gcp-01-4581ae90928d\n\ngcloud storage ls gs://$(gcloud config get-value project)/\n# gs://.../customer.csv  (6.7 KB)\n# gs://.../invoice.csv   (31.9 KB)",
+      "score_badge": "SCORE: 0 / 100",
+      "footer": "Setup • Project qwiklabs-gcp-01-4581ae90928d (Project #729803270058)",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w01-gcs-lake-bucket-files.png",
+      "kicker": "SETUP · CLOUD STORAGE DATA LAKE",
+      "caption": "Pre-staged bucket gs://qwiklabs-gcp-01-4581ae90928d/ stores raw customer.csv and invoice.csv files.",
+      "score_badge": "SCORE: 0 / 100",
+      "kpi_badges": [
+        "2 CSV FILES",
+        "US-WEST1 STANDARD"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.105,
+            0.008,
+            0.142,
+            0.046
+          ],
+          "color": "blue",
+          "label": "1. Verified Lab Project"
+        },
+        {
+          "box": [
+            0.345,
+            0.495,
+            0.575,
+            0.115
+          ],
+          "color": "green",
+          "label": "2. Raw Data Lake CSVs"
+        }
+      ],
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w01-gcs-lake-bucket-files.png",
+      "kicker": "SETUP · IN-PLACE LAKE FILES",
+      "caption": "customer.csv (6.7 KB, 58 rows) and invoice.csv (31.9 KB, 411 rows) remain in Cloud Storage — zero native copies.",
+      "score_badge": "SCORE: 0 / 100",
+      "kpi_badges": [
+        "6.7 KB CUSTOMER",
+        "31.9 KB INVOICE"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.345,
+            0.495,
+            0.575,
+            0.115
+          ],
+          "color": "green",
+          "label": "customer.csv + invoice.csv (Stay In-Place)"
+        }
+      ],
+      "zoom": {
+        "cx": 0.62,
+        "cy": 0.54,
+        "scale": 1.36,
+        "mode": "in"
+      },
+      "duration": 7
+    },
+    {
+      "kind": "card",
+      "kicker": "TASK 1 · CLOUD RESOURCE CONNECTION",
+      "title": "Create Delegated Connection `us.my-connection`",
+      "subtitle": "Provision a `CLOUD_RESOURCE` connection in multi-region `US` so BigQuery mints a dedicated `bqcx-*` service account",
+      "left_kicker": "CONSOLE & CLI WORKFLOW",
+      "bullets": [
+        "Studio `+ Add data` -> `Agent Platform` -> `BigQuery Federation`",
+        "Connection type: `...Lakehouse and Spanner (Cloud Resource)`",
+        "Set ID `my-connection` in Multi-region `US` and copy its `bqcx-*` SA"
+      ],
+      "pitfall_callout": "Pitfall #1: 2026 BigQuery Studio moved Cloud Resource connections under `Agent Platform -> BigQuery Federation`.",
+      "code_title": "VERIFIED CLI EQUIVALENT — TASK 1",
+      "code": "bq mk --connection \\\n  --connection_type=CLOUD_RESOURCE \\\n  --location=US my-connection\n\nbq show --connection --location=US my-connection\n# serviceAccountId:\n# bqcx-729803270058-ab2f@\n#   gcp-sa-bigquery-condel.iam.gserviceaccount.com",
+      "score_badge": "SCORE: 0 / 100",
+      "footer": "Task 1 • Creates project-scoped delegated identity for BigLake",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w02-add-data-agent-platform-connection.png",
+      "kicker": "TASK 1 · 2026 UI DRIFT IN + ADD DATA",
+      "caption": "In 2026 BigQuery Studio, navigate Add data -> Agent Platform -> BigQuery Federation to create a Cloud Resource connection.",
+      "score_badge": "SCORE: 0 / 100",
+      "pitfall_banner": "Search Agent Platform -> BigQuery Federation in + Add data — legacy Vertex AI / BigLake tiles were consolidated!",
+      "callouts": [
+        {
+          "box": [
+            0.048,
+            0.068,
+            0.238,
+            0.045
+          ],
+          "color": "amber",
+          "label": "1. Data sources > Agent Platform"
+        },
+        {
+          "box": [
+            0.228,
+            0.25,
+            0.13,
+            0.195
+          ],
+          "color": "blue",
+          "label": "2. Select BigQuery Federation"
+        }
+      ],
+      "zoom": {
+        "cx": 0.28,
+        "cy": 0.28,
+        "scale": 1.45,
+        "mode": "in"
+      },
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w03-connection-us-my-connection-details.png",
+      "kicker": "TASK 1 · CONNECTION CONFIGURATION",
+      "caption": "Expand Explorer -> Connections -> us.my-connection to inspect the provisioned CLOUD_RESOURCE metadata.",
+      "score_badge": "SCORE: 0 / 100",
+      "kpi_badges": [
+        "LOCATION: US",
+        "CLOUD_RESOURCE"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.15,
+            0.415,
+            0.152,
+            0.078
+          ],
+          "color": "blue",
+          "label": "1. Explorer: us.my-connection"
+        },
+        {
+          "box": [
+            0.312,
+            0.275,
+            0.39,
+            0.036
+          ],
+          "color": "green",
+          "label": "2. Full Connection Resource ID"
+        }
+      ],
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w03-connection-us-my-connection-details.png",
+      "kicker": "TASK 1 · DELEGATED SERVICE ACCOUNT",
+      "caption": "Copy Service account id bqcx-729803270058-ab2f@gcp-sa-bigquery-condel.iam.gserviceaccount.com for IAM binding.",
+      "score_badge": "SCORE: 0 / 100",
+      "kpi_badges": [
+        "DELEGATED SA: BQCX-*"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.312,
+            0.45,
+            0.415,
+            0.068
+          ],
+          "color": "amber",
+          "label": "Copy Service account id (bqcx-729803270058-ab2f@...)"
+        }
+      ],
+      "zoom": {
+        "cx": 0.52,
+        "cy": 0.46,
+        "scale": 1.56,
+        "mode": "in"
+      },
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "s02-checkpoint-1-20.png",
+      "kicker": "CHECKPOINT 1 VERIFIED · +20 POINTS",
+      "caption": "Trainer assessment verified US CLOUD_RESOURCE connection my-connection — 20 / 20 points awarded.",
+      "score_badge": "SCORE: 20 / 100",
+      "kpi_badges": [
+        "STEP 1: 20/20 PTS",
+        "1.73 SEC"
+      ],
+      "duration": 5
+    },
+    {
+      "kind": "card",
+      "kicker": "TASK 2 · DATA LAKE IAM DELEGATION",
+      "title": "Grant `Storage Object Viewer` to `bqcx-*`",
+      "subtitle": "Authorize the connection service account to read Cloud Storage objects on behalf of BigQuery queries",
+      "left_kicker": "LEAST-PRIVILEGE IAM STEPS",
+      "bullets": [
+        "Open `IAM & Admin -> IAM` and click `Grant access`",
+        "Principal: `bqcx-729803270058-ab2f@gcp-sa-bigquery-condel.iam.gserviceaccount.com`",
+        "Role: `Cloud Storage -> Storage Object Viewer`"
+      ],
+      "pitfall_callout": "Pitfall #2: In CLI, select condition `[1] allow_only_curriculum_roles` — never select `None`!",
+      "code_title": "VERIFIED CLI — CONDITIONAL IAM BINDING",
+      "code": "gcloud projects add-iam-policy-binding $PROJECT_ID \\\n  --member=\"serviceAccount:$CONN_SA\" \\\n  --role=\"roles/storage.objectViewer\"\n\n# Select existing curriculum guardrail condition:\n# [1] TITLE=allow_only_curriculum_roles",
+      "score_badge": "SCORE: 20 / 100",
+      "footer": "Task 2 • Decouples SQL table readers from raw bucket permissions",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w04-iam-bqcx-storage-object-viewer-condition.png",
+      "kicker": "TASK 2 · CONDITIONAL IAM BINDING",
+      "caption": "bqcx-729803270058-ab2f holds Storage Object Viewer governed by condition allow_only_curriculum_roles.",
+      "score_badge": "SCORE: 20 / 100",
+      "pitfall_banner": "Keep lab guardrail condition allow_only_curriculum_roles on roles/storage.objectViewer — never pick None!",
+      "callouts": [
+        {
+          "box": [
+            0.165,
+            0.562,
+            0.79,
+            0.062
+          ],
+          "color": "green",
+          "label": "bqcx-* -> Storage Object Viewer + allow_only_curriculum_roles"
+        }
+      ],
+      "zoom": {
+        "cx": 0.56,
+        "cy": 0.58,
+        "scale": 1.2,
+        "mode": "in"
+      },
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w04-iam-bqcx-storage-object-viewer-condition.png",
+      "kicker": "TASK 2 · GOVERNANCE BYPASS PITFALL",
+      "caption": "Notice student-01-* still holds direct Storage Object Viewer below — in production, revoke end-user GCS read access!",
+      "score_badge": "SCORE: 20 / 100",
+      "pitfall_banner": "Revoke direct Storage Object Viewer from analysts after migration so they cannot download customer.csv directly!",
+      "callouts": [
+        {
+          "box": [
+            0.165,
+            0.562,
+            0.79,
+            0.062
+          ],
+          "color": "green",
+          "label": "KEEP: Delegated bqcx-* SA"
+        },
+        {
+          "box": [
+            0.165,
+            0.735,
+            0.56,
+            0.255
+          ],
+          "color": "red",
+          "label": "REVOKE IN PROD: Direct User Storage Object Viewer"
+        }
+      ],
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "s04-checkpoint-2-30.png",
+      "kicker": "CHECKPOINT 2 VERIFIED · +30 POINTS",
+      "caption": "Trainer assessment verified delegated Cloud Storage access — 30 / 30 points (cumulative 50 / 100).",
+      "score_badge": "SCORE: 50 / 100",
+      "kpi_badges": [
+        "STEP 2: 30/30 PTS",
+        "TOTAL: 50/100"
+      ],
+      "duration": 5
+    },
+    {
+      "kind": "card",
+      "kicker": "TASK 3 · CREATE BIGLAKE TABLE",
+      "title": "Build `demo_dataset.biglake_table` Over `customer.csv`",
+      "subtitle": "Create US dataset `demo_dataset` and bind `biglake_table` to `gs://<PROJECT_ID>/customer.csv` via `us.my-connection`",
+      "left_kicker": "CRITICAL TABLE SETTINGS",
+      "bullets": [
+        "Source: `Google Cloud Storage` -> `gs://<PROJECT_ID>/customer.csv`",
+        "Table type: `External table` + check `Create a Lakehouse table...`",
+        "Paste explicit 13-column JSON schema cleanly under `Edit as text`"
+      ],
+      "pitfall_callout": "Pitfalls #5 & #6: Leaving the Lakehouse checkbox unchecked fails Checkpoint 3; clear auto-brackets before pasting JSON!",
+      "code_title": "EXTERNAL DEFINITION & BQ MK — TASK 3",
+      "code": "{\n  \"sourceFormat\": \"CSV\",\n  \"sourceUris\": [\"gs://<PROJECT_ID>/customer.csv\"],\n  \"connectionId\": \"projects/729803270058/locations/us/connections/my-connection\",\n  \"csvOptions\": {\"skipLeadingRows\": \"1\"}\n}\n\nbq mk --table --schema=/tmp/customer-schema.json \\\n  --external_table_definition=/tmp/customer-def.json \\\n  demo_dataset.biglake_table",
+      "score_badge": "SCORE: 50 / 100",
+      "footer": "Task 3 • 13 customer columns defined without copying CSV bytes",
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w06-biglake-table-details-connection.png",
+      "kicker": "TASK 3 · VERIFY LAKEHOUSE BADGE & CONNECTION",
+      "caption": "biglake_table carries the Lakehouse badge, points to customer.csv (skip 1 header row), and binds us.my-connection.",
+      "score_badge": "SCORE: 50 / 100",
+      "pitfall_banner": "Always confirm the Lakehouse badge and Connection ID in Details — standard External tables lack fine-grained policy tags!",
+      "callouts": [
+        {
+          "box": [
+            0.312,
+            0.155,
+            0.15,
+            0.042
+          ],
+          "color": "blue",
+          "label": "1. Lakehouse Table Badge"
+        },
+        {
+          "box": [
+            0.312,
+            0.655,
+            0.365,
+            0.195
+          ],
+          "color": "green",
+          "label": "2. customer.csv + 729803270058.us.my-connection"
+        }
+      ],
+      "zoom": {
+        "cx": 0.48,
+        "cy": 0.68,
+        "scale": 1.48,
+        "mode": "in"
+      },
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "s06-checkpoint-3-20.png",
+      "kicker": "CHECKPOINT 3 VERIFIED · +20 POINTS",
+      "caption": "Trainer assessment verified demo_dataset.biglake_table — 20 / 20 points (cumulative 70 / 100).",
+      "score_badge": "SCORE: 70 / 100",
+      "kpi_badges": [
+        "STEP 3: 20/20 PTS",
+        "TOTAL: 70/100"
+      ],
+      "duration": 5
+    },
+    {
+      "kind": "screen",
+      "filename": "s08-biglake-results-58-rows.png",
+      "kicker": "TASK 4 · BASELINE SQL QUERY (PRE-POLICY)",
+      "caption": "Before attaching policy tags, SELECT * returns all 58 customer rows (IDs 2..59) and all 13 columns.",
+      "score_badge": "SCORE: 70 / 100",
+      "kpi_badges": [
+        "58 ROWS",
+        "13 COLUMNS"
+      ],
+      "duration": 6
+    },
+    {
+      "kind": "screen",
+      "filename": "s09-biglake-job-metrics-uncached.png",
+      "kicker": "TASK 4 · MEASURED UNCACHED EXECUTION",
+      "caption": "Validator estimates 0 B on external files, while Job information records 461 ms, 6.33 KB processed, and 247 slot-ms.",
+      "score_badge": "SCORE: 70 / 100",
+      "kpi_badges": [
+        "461 MS",
+        "6.33 KB READ",
+        "247 SLOT-MS"
+      ],
+      "duration": 6
+    },
+    {
+      "kind": "card",
+      "kicker": "TASK 5 · COLUMN-LEVEL PII GOVERNANCE",
+      "title": "Protect PII Columns with Dataplex Policy Tags",
+      "subtitle": "Attach `biglake-taxonomy-vx8u0 : biglake-policy` to `address`, `postal_code`, and `phone` and test query enforcement",
+      "left_kicker": "GOVERNANCE VERIFICATION FLOW",
+      "bullets": [
+        "Open `biglake_table` -> `Edit schema` -> select `address`, `postal_code`, `phone`",
+        "Click `Add policy tag` -> choose `biglake-policy` -> `Save`",
+        "Verify `SELECT *` is denied while `SELECT * EXCEPT(...)` succeeds"
+      ],
+      "pitfall_callout": "Pitfall #4: `SELECT *` fails immediately after tagging PII columns — rewrite analyst queries with `SELECT * EXCEPT(address, phone, postal_code)`!",
+      "code_title": "DENIED VS. AUTHORIZED LAKEHOUSE SQL",
+      "code": "-- 1. DENIED (hits restricted PII policy tags):\nSELECT * FROM `<PROJECT_ID>.demo_dataset.biglake_table`;\n\n-- 2. AUTHORIZED (returns 58 rows x 10 allowed cols):\nSELECT * EXCEPT(address, phone, postal_code)\nFROM `<PROJECT_ID>.demo_dataset.biglake_table`;",
+      "score_badge": "SCORE: 70 / 100",
+      "footer": "Task 5 • Enforced at query time without moving or rewriting customer.csv",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w05-dataplex-policy-tag-taxonomy.png",
+      "kicker": "TASK 5 · DATAPLEX POLICY TAG TAXONOMY",
+      "caption": "Pre-staged taxonomy biglake-taxonomy-vx8u0 has Enforce access control enabled and defines biglake-policy.",
+      "score_badge": "SCORE: 70 / 100",
+      "kpi_badges": [
+        "ENFORCE ACL: ON",
+        "TAG: BIGLAKE-POLICY"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.152,
+            0.175,
+            0.315,
+            0.245
+          ],
+          "color": "purple",
+          "label": "1. biglake-taxonomy-vx8u0 (Enforce ON)"
+        },
+        {
+          "box": [
+            0.152,
+            0.905,
+            0.52,
+            0.08
+          ],
+          "color": "amber",
+          "label": "2. Sensitive Data Tag: biglake-policy"
+        }
+      ],
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w07-biglake-table-schema-policy-tags.png",
+      "kicker": "TASK 5 · POLICY TAGS ON PII COLUMNS",
+      "caption": "Schema tab confirms biglake-policy pills and amber restricted-access shields on address, postal_code, and phone.",
+      "score_badge": "SCORE: 70 / 100",
+      "kpi_badges": [
+        "3 PII COLS TAGGED",
+        "10 COLS OPEN"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.312,
+            0.49,
+            0.68,
+            0.045
+          ],
+          "color": "amber",
+          "label": "1. address -> biglake-policy"
+        },
+        {
+          "box": [
+            0.312,
+            0.652,
+            0.68,
+            0.095
+          ],
+          "color": "amber",
+          "label": "2. postal_code & phone -> biglake-policy"
+        }
+      ],
+      "zoom": {
+        "cx": 0.65,
+        "cy": 0.61,
+        "scale": 1.36,
+        "mode": "in"
+      },
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w08-query-select-star-access-denied.png",
+      "kicker": "TASK 5 · COLUMN-LEVEL SECURITY ENFORCEMENT",
+      "caption": "Running SELECT * fails with Access Denied naming address, phone, and postal_code protected by biglake-policy.",
+      "score_badge": "SCORE: 70 / 100",
+      "pitfall_banner": "SELECT * fails with Access Denied on policy-tagged columns — omit restricted fields using SELECT * EXCEPT(...)!",
+      "callouts": [
+        {
+          "box": [
+            0.32,
+            0.172,
+            0.31,
+            0.038
+          ],
+          "color": "red",
+          "label": "1. Unfiltered SELECT * Query"
+        },
+        {
+          "box": [
+            0.4,
+            0.65,
+            0.565,
+            0.105
+          ],
+          "color": "red",
+          "label": "2. Access Denied on address, phone, postal_code"
+        }
+      ],
+      "zoom": {
+        "cx": 0.68,
+        "cy": 0.66,
+        "scale": 1.46,
+        "mode": "in"
+      },
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w09-query-select-except-results-58-rows.png",
+      "kicker": "TASK 5 · AUTHORIZED SELECT * EXCEPT QUERY",
+      "caption": "SELECT * EXCEPT(address, phone, postal_code) succeeds cleanly, returning 58 customer rows across 10 allowed columns.",
+      "score_badge": "SCORE: 70 / 100",
+      "kpi_badges": [
+        "58 ROWS OK",
+        "10 ALLOWED COLS"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.32,
+            0.172,
+            0.585,
+            0.038
+          ],
+          "color": "green",
+          "label": "1. Governed SQL: SELECT * EXCEPT(address, phone, postal_code)"
+        },
+        {
+          "box": [
+            0.4,
+            0.728,
+            0.552,
+            0.255
+          ],
+          "color": "green",
+          "label": "2. 58 Authorized Customer Rows Returned"
+        }
+      ],
+      "zoom": {
+        "cx": 0.67,
+        "cy": 0.79,
+        "scale": 1.44,
+        "mode": "in"
+      },
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w10-query-select-except-job-info.png",
+      "kicker": "TASK 5 · VERIFIED GOVERNED JOB TELEMETRY",
+      "caption": "Job information confirms student-01-42ace6ca860b@qwiklabs.net processed 6.33 KB in 465 ms (159 slot-ms).",
+      "score_badge": "SCORE: 70 / 100",
+      "kpi_badges": [
+        "465 MS",
+        "6.33 KB READ",
+        "159 SLOT-MS"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.405,
+            0.675,
+            0.49,
+            0.305
+          ],
+          "color": "blue",
+          "label": "Verified Student Job: 465 ms | 6.33 KB | 159 slot-ms"
+        }
+      ],
+      "zoom": {
+        "cx": 0.64,
+        "cy": 0.8,
+        "scale": 1.5,
+        "mode": "in"
+      },
+      "duration": 7
+    },
+    {
+      "kind": "card",
+      "kicker": "TASK 6 · IN-PLACE LAKEHOUSE UPGRADE",
+      "title": "Upgrade Legacy `external_table` (`invoice.csv`)",
+      "subtitle": "Create unconnected `external_table` first (Step 4), then bind `us.my-connection` in place with `bq mkdef` + `bq update`",
+      "left_kicker": "TWO-STAGE UPGRADE PATH",
+      "bullets": [
+        "Create `demo_dataset.external_table` over `invoice.csv` WITHOUT a connection",
+        "Generate `/tmp/tabledef.json` pointing to `$PROJECT_ID.US.my-connection`",
+        "Export existing 9-field schema and run `bq update` in place"
+      ],
+      "code_title": "OFFICIAL CLOUD SHELL UPGRADE SEQUENCE — TASK 6",
+      "code": "export PROJECT_ID=$(gcloud config get-value project)\nbq mkdef --autodetect \\\n  --connection_id=$PROJECT_ID.US.my-connection \\\n  --source_format=CSV \\\n  \"gs://$PROJECT_ID/invoice.csv\" > /tmp/tabledef.json\n\nbq show --schema --format=prettyjson \\\n  demo_dataset.external_table > /tmp/schema\n\nbq update --external_table_definition=/tmp/tabledef.json \\\n  --schema=/tmp/schema demo_dataset.external_table",
+      "score_badge": "SCORE: 70 / 100",
+      "footer": "Task 6 • Zero downtime, zero data movement, preserves table identity",
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "s12-checkpoint-4-10.png",
+      "kicker": "CHECKPOINT 4 VERIFIED · +10 POINTS",
+      "caption": "Unconnected baseline external_table verified — 10 / 10 points (cumulative 80 / 100) prior to CLI upgrade.",
+      "score_badge": "SCORE: 80 / 100",
+      "kpi_badges": [
+        "STEP 4: 10/10 PTS",
+        "TOTAL: 80/100"
+      ],
+      "duration": 5
+    },
+    {
+      "kind": "screen",
+      "filename": "w11-external-table-upgraded-lakehouse-details.png",
+      "kicker": "TASK 6 & CHECKPOINT 5 · UPGRADED TO LAKEHOUSE (100/100)",
+      "caption": "After bq update, external_table displays the Lakehouse badge and Connection ID qwiklabs-gcp-01-4581ae90928d.us.my-connection!",
+      "score_badge": "SCORE: 100 / 100",
+      "kpi_badges": [
+        "STEP 5: 20/20 PTS",
+        "SCORE: 100/100"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.312,
+            0.155,
+            0.155,
+            0.042
+          ],
+          "color": "green",
+          "label": "1. Promoted to Lakehouse Badge"
+        },
+        {
+          "box": [
+            0.312,
+            0.655,
+            0.365,
+            0.29
+          ],
+          "color": "blue",
+          "label": "2. invoice.csv Bound to us.my-connection"
+        }
+      ],
+      "zoom": {
+        "cx": 0.49,
+        "cy": 0.77,
+        "scale": 1.52,
+        "mode": "in"
+      },
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w12-external-table-invoice-query-results.png",
+      "kicker": "FINAL VERIFICATION · UPGRADED INVOICE SQL",
+      "caption": "Aggregate verification over upgraded external_table returns 411 invoices (IDs 2..412) totaling $2,326.62 in 729 ms.",
+      "score_badge": "SCORE: 100 / 100",
+      "kpi_badges": [
+        "411 INVOICES",
+        "TOTAL: 2326.62",
+        "31.03 KB READ"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.32,
+            0.172,
+            0.585,
+            0.052
+          ],
+          "color": "blue",
+          "label": "1. Aggregate Verification Query"
+        },
+        {
+          "box": [
+            0.4,
+            0.728,
+            0.305,
+            0.068
+          ],
+          "color": "green",
+          "label": "2. 411 Invoices | Total = 2326.62"
+        }
+      ],
+      "zoom": {
+        "cx": 0.55,
+        "cy": 0.74,
+        "scale": 1.58,
+        "mode": "in"
+      },
+      "duration": 8
+    },
+    {
+      "kind": "card",
+      "card_type": "patterns",
+      "kicker": "ENTERPRISE ARCHITECTURE · HEALTHCARE LAKEHOUSE",
+      "title": "Production Design Patterns vs. Anti-Patterns",
+      "bullets": [
+        "In-place BigLake PHI column tagging vs ungoverned staging table copies",
+        "Zero-trust bqcx-* delegation vs direct analyst GCS bucket access",
+        "Non-disruptive bq update cutover vs unconnected standard external tables"
+      ],
+      "patterns": [
+        {
+          "good_title": "In-Place PHI/HIPAA Tagging & Masking Over Lake Files",
+          "good_body": "Bind clinical CSV/Parquet/Iceberg files in GCS via `CLOUD_RESOURCE` and enforce Dataplex policy tags on `address`, `phone`, `postal_code`, `MRN`.",
+          "bad_title": "Duplicating Lake CSVs into Unprotected Staging Tables",
+          "bad_body": "Loading raw lake files into ad-hoc BigQuery staging tables before governance doubles cost and leaks PHI to dataset readers."
+        },
+        {
+          "good_title": "Zero-Trust Delegation (`bqcx-*` Only on GCS)",
+          "good_body": "Grant `Storage Object Viewer` solely to `bqcx-*` and revoke direct analyst bucket permissions so every read traverses BigQuery ACLs.",
+          "bad_title": "Leaving Direct `Storage Object Viewer` on Analysts",
+          "bad_body": "Analysts with direct GCS read access can run `gcloud storage cp` on raw files and bypass every BigQuery column policy tag."
+        },
+        {
+          "good_title": "In-Place Cutover via `bq mkdef` + `bq update`",
+          "good_body": "Attach `us.my-connection` to existing external tables without dropping schemas, breaking BI queries, or moving GCS objects.",
+          "bad_title": "Running Unconnected Standard External Tables",
+          "bad_body": "Unconnected external tables require end-user bucket permissions and cannot enforce column-level security or metadata caching."
+        }
+      ],
+      "score_badge": "SCORE: 100 / 100",
+      "footer": "Google Cloud × Northwell Health • Enterprise BigLake Governance Reference",
+      "duration": 9
+    },
+    {
+      "kind": "card",
+      "card_type": "summary",
+      "kicker": "LAB 03 COMPLETE · VERIFIED TELEMETRY & SCORECARD",
+      "title": "Lakehouse: Qwik Start — 100 / 100 Verified",
+      "kpis": [
+        {
+          "value": "100 / 100",
+          "label": "Trainer Checkpoints",
+          "sub": "All 5 checks passed"
+        },
+        {
+          "value": "58 Rows",
+          "label": "Customer BigLake Table",
+          "sub": "6.33 KB • 465 ms"
+        },
+        {
+          "value": "3 PII Cols",
+          "label": "Policy Tag Protected",
+          "sub": "address, phone, postal"
+        },
+        {
+          "value": "411 Rows",
+          "label": "Upgraded Invoice Table",
+          "sub": "$2,326.62 • 31.03 KB"
+        }
+      ],
+      "bullets": [
+        "Provisioned `us.my-connection` (`CLOUD_RESOURCE`) and granted `bqcx-*` conditional `Storage Object Viewer` (`allow_only_curriculum_roles`)",
+        "Verified `biglake_table` over `gs://<PROJECT_ID>/customer.csv` with zero data duplication",
+        "Proved Dataplex `biglake-policy` blocks `SELECT *` (`Access Denied`) while allowing `SELECT * EXCEPT(address, phone, postal_code)`",
+        "Upgraded `demo_dataset.external_table` (`invoice.csv`) in place via `bq mkdef` + `bq update` (100/100 score)"
+      ],
+      "score_badge": "SCORE: 100 / 100",
+      "footer": "Trainer Lab 2326 remains running for practice • PDF + MP4 validated",
+      "duration": 8
+    }
+  ]
+}

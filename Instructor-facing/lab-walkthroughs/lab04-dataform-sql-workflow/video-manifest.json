@@ -1,0 +1,489 @@
+{
+  "output": "lab04-walkthrough-enhanced.mp4",
+  "pdf": "lab04-walkthrough-student.pdf",
+  "lab_badge": "CPIDE LAB 04 · DATAFORM SQL WORKFLOW",
+  "score_badge": "SCORE: 80 / 80",
+  "segments": [
+    {
+      "kind": "card",
+      "card_type": "architecture",
+      "score_badge": "SCORE: 0 / 80",
+      "kicker": "Lab #2269 · Declarative ELT Orchestration in BigQuery",
+      "title": "Create and Execute a SQL Workflow in Dataform",
+      "subtitle": "Compile modular `.sqlx` views and `${ref()}` tables into an automated BigQuery DAG — verified live at `80 / 80`",
+      "left_kicker": "END-TO-END LAB OBJECTIVES",
+      "bullets": [
+        "Provision `quickstart-repository` in `us-east4` (derived from `us-east4-c`)",
+        "Initialize `quickstart-workspace` with `workflow_settings.yaml` (`dataform` dataset)",
+        "Author `quickstart-source.sqlx` (`view`) and `quickstart-table.sqlx` (`table` via `${ref()}`)",
+        "Configure Dataform IAM + `Service Account Token Creator` and execute the 4-action DAG in `9s`"
+      ],
+      "pitfall_callout": "Qwiklabs blocks end-user OAuth (`403 Forbidden`)! You must execute via a Service Account and grant `Service Account Token Creator`.",
+      "diagram_title": "DATAFORM DECLARATIVE SQLX PIPELINE ARCHITECTURE",
+      "svg": "<svg viewBox='0 0 760 440' xmlns='http://www.w3.org/2000/svg'><defs><marker id='ab' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M 0 1 L 10 5 L 0 9 z' fill='#2563eb'/></marker><marker id='ag' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M 0 1 L 10 5 L 0 9 z' fill='#16a34a'/></marker></defs><rect x='12' y='12' width='736' height='238' rx='12' fill='#eff6ff' stroke='#93c5fd' stroke-width='2'/><text x='28' y='38' font-family='Arial,sans-serif' font-size='13' font-weight='bold' fill='#1e40af'>1. DATAFORM WORKSPACE (quickstart-workspace in us-east4)</text><rect x='28' y='56' width='205' height='112' rx='10' fill='#ffffff' stroke='#3b82f6' stroke-width='2'/><text x='42' y='80' font-family='Arial,sans-serif' font-size='13' font-weight='bold' fill='#0f172a'>workflow_settings.yaml</text><text x='42' y='103' font-family='Menlo,monospace' font-size='11.5' fill='#1d4ed8'>defaultDataset: dataform</text><text x='42' y='124' font-family='Menlo,monospace' font-size='11' fill='#475569'>defaultLocation: US</text><text x='42' y='145' font-family='Menlo,monospace' font-size='11' fill='#64748b'>dataformCore: 3.0.52</text><rect x='268' y='56' width='215' height='112' rx='10' fill='#ffffff' stroke='#7c3aed' stroke-width='2'/><text x='282' y='80' font-family='Menlo,monospace' font-size='12.5' font-weight='bold' fill='#5b21b6'>quickstart-source.sqlx</text><text x='282' y='103' font-family='Menlo,monospace' font-size='11.5' fill='#0f172a'>config { type: \"view\" }</text><text x='282' y='125' font-family='Arial,sans-serif' font-size='11.5' fill='#334155'>4 UNION ALL fruit rows</text><text x='282' y='146' font-family='Menlo,monospace' font-size='10.5' fill='#475569'>apples:2, oranges:5...</text><rect x='518' y='56' width='212' height='112' rx='10' fill='#ffffff' stroke='#2563eb' stroke-width='2.2'/><text x='532' y='80' font-family='Menlo,monospace' font-size='12.5' font-weight='bold' fill='#1e40af'>quickstart-table.sqlx</text><text x='532' y='103' font-family='Menlo,monospace' font-size='11.5' fill='#0f172a'>config { type: \"table\" }</text><text x='532' y='125' font-family='Menlo,monospace' font-size='10.5' fill='#1d4ed8'>${ref(\"quickstart-source\")}</text><text x='532' y='146' font-family='Menlo,monospace' font-size='11' fill='#334155'>SUM(count) GROUP BY 1</text><line x1='233' y1='112' x2='264' y2='112' stroke='#2563eb' stroke-width='2.2' marker-end='url(#ab)'/><line x1='483' y1='112' x2='514' y2='112' stroke='#2563eb' stroke-width='2.4' marker-end='url(#ab)'/><rect x='28' y='184' width='702' height='50' rx='8' fill='#fffbeb' stroke='#f59e0b' stroke-width='1.8'/><text x='44' y='205' font-family='Arial,sans-serif' font-size='12' font-weight='bold' fill='#92400e'>IAM Execution Identity: service-&lt;PROJECT_NUMBER&gt;@gcp-sa-dataform.iam.gserviceaccount.com</text><text x='44' y='223' font-family='Arial,sans-serif' font-size='11.5' fill='#78350f'>BigQuery Job User + Data Editor + Data Viewer + Service Account Token Creator ──▶ Selected Service Account</text><rect x='12' y='272' width='736' height='154' rx='12' fill='#f0fdf4' stroke='#86efac' stroke-width='2'/><text x='28' y='298' font-family='Arial,sans-serif' font-size='13' font-weight='bold' fill='#166534'>2. BIGQUERY DATASET `dataform` (4 Actions Executed in 9 Seconds)</text><rect x='28' y='314' width='315' height='94' rx='9' fill='#ffffff' stroke='#16a34a' stroke-width='2'/><text x='44' y='338' font-family='Menlo,monospace' font-size='12.5' font-weight='bold' fill='#166534'>VIEW dataform.quickstart-source</text><text x='44' y='360' font-family='Arial,sans-serif' font-size='12' fill='#334155'>Upstream View · Succeeded in 5s</text><text x='44' y='382' font-family='Arial,sans-serif' font-size='11.5' fill='#64748b'>+ Sample first_view (4s) &amp; second_view (2s)</text><rect x='395' y='314' width='335' height='94' rx='9' fill='#ffffff' stroke='#15803d' stroke-width='2.4'/><text x='411' y='338' font-family='Menlo,monospace' font-size='12.5' font-weight='bold' fill='#14532d'>TABLE dataform.quickstart-table</text><text x='411' y='360' font-family='Menlo,monospace' font-size='11.5' fill='#0f172a'>apples:2 | bananas:0 | oranges:5 | pears:1</text><text x='411' y='383' font-family='Arial,sans-serif' font-size='11.5' font-weight='bold' fill='#0369a1'>Verified: 390 ms · 65 B processed · 4 slot-ms</text><line x1='343' y1='361' x2='391' y2='361' stroke='#16a34a' stroke-width='2.4' marker-end='url(#ag)'/><line x1='624' y1='234' x2='562' y2='310' stroke='#16a34a' stroke-width='2.2' marker-end='url(#ag)'/></svg>",
+      "footer": "Live Qwiklabs Student Run · qwiklabs-gcp-02-6c3e1f3fdedd",
+      "duration": 9
+    },
+    {
+      "kind": "card",
+      "card_type": "pitfalls",
+      "score_badge": "6 CRITICAL PITFALLS",
+      "kicker": "Read Before Task 1 · Field-Tested Traps",
+      "title": "6 Critical Pitfalls to Avoid in Lab 04",
+      "subtitle": "Every failure mode below was observed and resolved on live GCP Trainer infrastructure",
+      "bullets": [],
+      "pitfalls": [
+        {
+          "trap": "Blank Region Placeholder (`us-east4`)",
+          "impact": "Guessing `us-central1` or `europe-west1` scores `0 / 20` on Checkpoint 1.",
+          "avoid": "Derive region from active `default_zone` (`us-east4-c` -> `us-east4`)."
+        },
+        {
+          "trap": "End-User OAuth `403 Forbidden` Trap",
+          "impact": "`Execute with user credentials` fails with `403 Forbidden` on Google consent.",
+          "avoid": "Always choose `Execute with selected service account`."
+        },
+        {
+          "trap": "Missing `Service Account Token Creator`",
+          "impact": "BigQuery roles alone fail in `<1s` when minting service-account tokens.",
+          "avoid": "Grant `roles/iam.serviceAccountTokenCreator` to Dataform SA."
+        },
+        {
+          "trap": "Monaco Auto-Closing `{}` Corruption",
+          "impact": "Pasting `config { ... }` appends a stray `}`, breaking SQLX compilation.",
+          "avoid": "Delete trailing extra `}` and verify green `Compiled` badge."
+        },
+        {
+          "trap": "Skipping `Initialize workspace`",
+          "impact": "`workflow_settings.yaml` is missing so `${ref()}` cannot resolve `dataform`.",
+          "avoid": "Click `Initialize workspace` immediately after creating workspace."
+        },
+        {
+          "trap": "Panic Over 4 Actions in `All actions`",
+          "impact": "Students hesitate seeing 4 actions instead of 2 SQLX files.",
+          "avoid": "Initialization adds `first_view` and `second_view` — 4 actions is normal!"
+        }
+      ],
+      "footer": "Avoiding these 6 traps cuts completion time from 45 minutes to under 12 minutes",
+      "duration": 10
+    },
+    {
+      "kind": "card",
+      "score_badge": "SCORE: 0 / 80",
+      "kicker": "Task 1 · Dataform Repository Setup",
+      "title": "Create `quickstart-repository` in Your Assigned Region",
+      "subtitle": "Navigate to `BigQuery -> Dataform -> Create repository` using the temporary student identity",
+      "left_kicker": "TASK 1 CONFIGURATION",
+      "bullets": [
+        "Set Repository ID to exact string `quickstart-repository`",
+        "Match Region to your lab's `default_zone` (`us-east4-c` -> `us-east4`)",
+        "Keep Default Dataform service account and Google-managed encryption",
+        "Copy `service-<PROJECT_NUMBER>@gcp-sa-dataform.iam.gserviceaccount.com` for Task 5 IAM"
+      ],
+      "pitfall_callout": "Official instructions show Region blank on some views — check your instance's zone before clicking Create!",
+      "code_title": "REPOSITORY METADATA & SERVICE AGENT",
+      "code": "Repository ID : quickstart-repository\nLocation      : us-east4  (from default_zone: us-east4-c)\nService Agent : service-400069816052@gcp-sa-dataform.iam.gserviceaccount.com\nEncryption    : Google-managed encryption key",
+      "footer": "Task 1 of 6 · Checkpoint 1 worth 20 points",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "s02-repository-created.png",
+      "score_badge": "SCORE: 0 / 80",
+      "kicker": "Task 1 · Copy Service Agent Identity",
+      "caption": "After creating quickstart-repository, copy the generated gcp-sa-dataform service account email for IAM.",
+      "kpi_badges": ["Repo: quickstart-repository", "SA: gcp-sa-dataform"],
+      "callouts": [
+        {"box": [0.02, 0.42, 0.94, 0.22], "color": "blue", "label": "Copy Dataform Service Agent Email"}
+      ],
+      "duration": 6
+    },
+    {
+      "kind": "screen",
+      "filename": "w01-dataform-repositories-us-east4.png",
+      "score_badge": "SCORE: 0 / 80",
+      "kicker": "Task 1 · Verified Repository in us-east4",
+      "caption": "Confirm a single clean quickstart-repository exists in us-east4 before running Checkpoint 1.",
+      "pitfall_banner": "Blank Region trap: us-central1 and europe-west1 score 0/20 when default_zone is us-east4-c!",
+      "kpi_badges": ["Region: us-east4", "1 Clean Repo"],
+      "callouts": [
+        {"box": [0.148, 0.192, 0.365, 0.055], "color": "green", "label": "quickstart-repository in us-east4"}
+      ],
+      "zoom": {"cx": 0.34, "cy": 0.23, "scale": 1.55, "mode": "in"},
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "s03-checkpoint-1.png",
+      "score_badge": "SCORE: 20 / 80",
+      "kicker": "Checkpoint 1 Verified · +20 Points",
+      "caption": "Create a Dataform repository passed: 20/20 — Assessment Completed!",
+      "kpi_badges": ["Checkpoint 1: 20/20", "Total: 20/80"],
+      "duration": 5
+    },
+    {
+      "kind": "card",
+      "score_badge": "SCORE: 20 / 80",
+      "kicker": "Task 2 · Isolated Development Workspace",
+      "title": "Create & Initialize `quickstart-workspace`",
+      "subtitle": "Initialization scaffolds `workflow_settings.yaml` and sample SQLX templates",
+      "left_kicker": "TASK 2 WORKSPACE STEPS",
+      "bullets": [
+        "Open `quickstart-repository` and click `Create development workspace`",
+        "Name the workspace `quickstart-workspace` and open it",
+        "Click `Initialize workspace` to generate `workflow_settings.yaml` (`defaultDataset: dataform`)",
+        "Notice starter files `definitions/first_view.sqlx` and `definitions/second_view.sqlx`"
+      ],
+      "pitfall_callout": "Never create `.sqlx` files before clicking `Initialize workspace` — `workflow_settings.yaml` is required to compile `${ref()}`!",
+      "code_title": "workflow_settings.yaml (AUTO-GENERATED)",
+      "code": "defaultProject: qwiklabs-gcp-02-6c3e1f3fdedd\ndefaultDataset: dataform\ndefaultAssertionDataset: dataform_assertions\ndataformCoreVersion: 3.0.52",
+      "footer": "Task 2 of 6 · Checkpoint 2 worth 20 points",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w02-workspace-initialized-files.png",
+      "score_badge": "SCORE: 20 / 80",
+      "kicker": "Task 2 · Initialized File Tree & Settings",
+      "caption": "Workspace initialization creates workflow_settings.yaml (defaultDataset: dataform) and sample views.",
+      "pitfall_banner": "Without workflow_settings.yaml, ${ref()} cannot resolve target BigQuery datasets!",
+      "kpi_badges": ["defaultDataset: dataform", "Core 3.0.52"],
+      "callouts": [
+        {"box": [0.146, 0.335, 0.160, 0.295], "color": "blue", "label": "Initialized Files Tree"},
+        {"box": [0.315, 0.175, 0.340, 0.155], "color": "green", "label": "workflow_settings.yaml"},
+        {"box": [0.920, 0.070, 0.068, 0.048], "color": "green", "label": "Compiled"}
+      ],
+      "zoom": {"cx": 0.38, "cy": 0.30, "scale": 1.48, "mode": "in"},
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "s05-checkpoint-2.png",
+      "score_badge": "SCORE: 40 / 80",
+      "kicker": "Checkpoint 2 Verified · +20 Points",
+      "caption": "Create a Dataform workspace passed: 20/20 — cumulative score 40/80.",
+      "kpi_badges": ["Checkpoint 2: 20/20", "Total: 40/80"],
+      "duration": 5
+    },
+    {
+      "kind": "card",
+      "score_badge": "SCORE: 40 / 80",
+      "kicker": "Task 3 · Upstream Source View in SQLX",
+      "title": "Author `definitions/quickstart-source.sqlx`",
+      "subtitle": "Declare `config { type: \"view\" }` and four `UNION ALL` fruit rows",
+      "left_kicker": "SQLX VIEW ANATOMY",
+      "bullets": [
+        "Use `definitions` three-dot menu -> `Create file` -> `definitions/quickstart-source.sqlx`",
+        "`config { type: \"view\" }` tells Dataform to compile a `CREATE OR REPLACE VIEW` DDL statement",
+        "Defines four seed fruit counts (`apples: 2`, `oranges: 5`, `pears: 1`, `bananas: 0`)",
+        "Real-time compiler validates syntax and turns top-right badge green (`Compiled`)"
+      ],
+      "pitfall_callout": "Watch out for Monaco auto-inserting an extra `}` at the end of the file when pasting `config { ... }`!",
+      "code_title": "definitions/quickstart-source.sqlx",
+      "code": "config {\n  type: \"view\"\n}\n\nSELECT \"apples\" AS fruit, 2 AS count\nUNION ALL\nSELECT \"oranges\" AS fruit, 5 AS count\nUNION ALL\nSELECT \"pears\" AS fruit, 1 AS count\nUNION ALL\nSELECT \"bananas\" AS fruit, 0 AS count",
+      "footer": "Task 3 of 6 · Upstream seed view in `dataform` dataset",
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w03-sqlx-quickstart-source-compiled.png",
+      "score_badge": "SCORE: 40 / 80",
+      "kicker": "Task 3 · Verified Source View Compilation",
+      "caption": "definitions/quickstart-source.sqlx compiles cleanly as a BigQuery view with green Compiled status.",
+      "pitfall_banner": "Check the bottom line in Monaco for stray closing '}' braces and confirm green Compiled badge!",
+      "kpi_badges": ["Type: View", "Status: Compiled"],
+      "callouts": [
+        {"box": [0.315, 0.175, 0.285, 0.465], "color": "purple", "label": "View SQLX Definition"},
+        {"box": [0.920, 0.070, 0.068, 0.048], "color": "green", "label": "Compiled OK"}
+      ],
+      "zoom": {"cx": 0.44, "cy": 0.36, "scale": 1.52, "mode": "in"},
+      "duration": 8
+    },
+    {
+      "kind": "card",
+      "score_badge": "SCORE: 40 / 80",
+      "kicker": "Task 4 · Declarative Dependency Edge",
+      "title": "Author `definitions/quickstart-table.sqlx` with `${ref()}`",
+      "subtitle": "`${ref(\"quickstart-source\")}` binds both namespace resolution and DAG execution order",
+      "left_kicker": "WHY ${ref()} BEATS HARDCODED SQL",
+      "bullets": [
+        "Create `definitions/quickstart-table.sqlx` and select it explicitly in the Files tree",
+        "`config { type: \"table\" }` materializes aggregated results into a physical BigQuery table",
+        "`${ref(\"quickstart-source\")}` resolves to `` `<PROJECT_ID>.dataform.quickstart-source` ``",
+        "Guarantees `quickstart-source` finishes creating before `quickstart-table` runs"
+      ],
+      "code_title": "definitions/quickstart-table.sqlx",
+      "code": "config {\n  type: \"table\"\n}\n\nSELECT\n  fruit,\n  SUM(count) as count\nFROM ${ref(\"quickstart-source\")}\nGROUP BY 1",
+      "footer": "Task 4 of 6 · Downstream aggregated BigQuery table",
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w04-sqlx-quickstart-table-compiled.png",
+      "score_badge": "SCORE: 40 / 80",
+      "kicker": "Task 4 · Compiled Table & Dependency Metadata",
+      "caption": "quickstart-table.sqlx compiles as a Table and registers dataform.quickstart-source under Dependencies.",
+      "kpi_badges": ["Type: Table", "Dep: quickstart-source"],
+      "callouts": [
+        {"box": [0.315, 0.175, 0.260, 0.255], "color": "blue", "label": "${ref(\"quickstart-source\")}"},
+        {"box": [0.795, 0.185, 0.195, 0.220], "color": "green", "label": "Resolved Dependency Metadata"}
+      ],
+      "zoom": {"cx": 0.58, "cy": 0.28, "scale": 1.45, "mode": "in"},
+      "duration": 9
+    },
+    {
+      "kind": "screen",
+      "filename": "w05-dataform-compiled-graph-dag.png",
+      "score_badge": "SCORE: 40 / 80",
+      "kicker": "Task 4 · Visual Lineage in Compiled Graph",
+      "caption": "Open Compiled graph to inspect the DAG: quickstart-source feeds quickstart-table alongside sample views.",
+      "pitfall_banner": "Seeing 4 nodes (first_view -> second_view + quickstart-source -> quickstart-table) is 100% expected!",
+      "kpi_badges": ["4 DAG Nodes", "2 Parallel Chains"],
+      "callouts": [
+        {"box": [0.362, 0.070, 0.070, 0.048], "color": "blue", "label": "Compiled graph Tab"},
+        {"box": [0.222, 0.350, 0.344, 0.088], "color": "green", "label": "quickstart-source -> quickstart-table"}
+      ],
+      "zoom": {"cx": 0.39, "cy": 0.35, "scale": 1.68, "mode": "in_out"},
+      "duration": 9
+    },
+    {
+      "kind": "card",
+      "score_badge": "SCORE: 40 / 80",
+      "kicker": "Task 5 · Least-Privilege IAM + Token Minting",
+      "title": "Grant BigQuery Roles AND `Service Account Token Creator`",
+      "subtitle": "Dataform needs BigQuery access PLUS permission to mint execution tokens",
+      "left_kicker": "REQUIRED ROLES ON DATAFORM SA",
+      "bullets": [
+        "Principal: `service-<PROJECT_NUMBER>@gcp-sa-dataform.iam.gserviceaccount.com`",
+        "Official Checkpoint 3 roles: `BigQuery Job User`, `BigQuery Data Editor`, `BigQuery Data Viewer`",
+        "Critical 4th role for Task 6: `Service Account Token Creator` (`roles/iam.serviceAccountTokenCreator`)",
+        "Check `Include Google-provided grants` in IAM to inspect `gcp-sa-dataform` bindings"
+      ],
+      "pitfall_callout": "Press Enter after pasting the service account email to commit 1 principal chip before clicking Save!",
+      "code_title": "EQUIVALENT GCLOUD IAM BINDINGS",
+      "code": "SA=\"service-${PROJECT_NUMBER}@gcp-sa-dataform.iam.gserviceaccount.com\"\nfor ROLE in \\\n  roles/bigquery.jobUser \\\n  roles/bigquery.dataEditor \\\n  roles/bigquery.dataViewer \\\n  roles/iam.serviceAccountTokenCreator; do\n  gcloud projects add-iam-policy-binding \"$PROJECT_ID\" \\\n    --member=\"serviceAccount:${SA}\" --role=\"$ROLE\"\ndone",
+      "footer": "Task 5 of 6 · Checkpoint 3 worth 20 points",
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w06-iam-dataform-service-agent-roles.png",
+      "score_badge": "SCORE: 40 / 80",
+      "kicker": "Task 5 · Verified IAM Roles on Dataform Service Agent",
+      "caption": "With Google-provided grants shown, gcp-sa-dataform holds BigQuery roles plus Service Account Token Creator.",
+      "kpi_badges": ["3 BigQuery Roles", "+ Token Creator"],
+      "callouts": [
+        {"box": [0.165, 0.348, 0.760, 0.112], "color": "blue", "label": "Qwiklabs User SA (BigQuery Admin)"},
+        {"box": [0.165, 0.528, 0.760, 0.188], "color": "green", "label": "Dataform SA + Token Creator Role"}
+      ],
+      "zoom": {"cx": 0.56, "cy": 0.58, "scale": 1.50, "mode": "in"},
+      "duration": 9
+    },
+    {
+      "kind": "screen",
+      "filename": "s09-checkpoint-3.png",
+      "score_badge": "SCORE: 60 / 80",
+      "kicker": "Checkpoint 3 Verified · +20 Points",
+      "caption": "Grant Dataform access to BigQuery passed: 20/20 — cumulative score 60/80.",
+      "kpi_badges": ["Checkpoint 3: 20/20", "Total: 60/80"],
+      "duration": 5
+    },
+    {
+      "kind": "screen",
+      "filename": "w07-pitfall-enduser-oauth-error.png",
+      "score_badge": "PITFALL #2 · OAUTH 403",
+      "kicker": "Task 6 Trap A · Why End-User Credentials Fail",
+      "caption": "Selecting Execute with user credentials fails with an API request error and 403 Forbidden OAuth consent.",
+      "pitfall_banner": "Never get stuck on End-User OAuth 403 in Qwiklabs — switch to Execute with selected service account!",
+      "kpi_badges": ["OAuthGrantExists: false", "403 Forbidden"],
+      "callouts": [
+        {"box": [0.332, 0.695, 0.336, 0.268], "color": "red", "label": "Blocked End-User OAuth Error"}
+      ],
+      "zoom": {"cx": 0.50, "cy": 0.76, "scale": 1.52, "mode": "in"},
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w09-pitfall-missing-token-creator.png",
+      "score_badge": "PITFALL #3 · TOKEN ROLE",
+      "kicker": "Task 6 Trap B · Failure Without Token Creator Role",
+      "caption": "Without Service Account Token Creator, execution fails in <1s because gcp-sa-dataform cannot mint tokens.",
+      "pitfall_banner": "Grant Service Account Token Creator to service-<PROJECT_NUMBER>@gcp-sa-dataform.iam.gserviceaccount.com!",
+      "kpi_badges": ["Failed in <1s", "Missing Token Creator"],
+      "callouts": [
+        {"box": [0.148, 0.490, 0.305, 0.180], "color": "amber", "label": "Downstream Table Never Started"},
+        {"box": [0.472, 0.198, 0.512, 0.105], "color": "red", "label": "Explicit Request for Token Creator Role"}
+      ],
+      "zoom": {"cx": 0.68, "cy": 0.25, "scale": 1.52, "mode": "in"},
+      "duration": 9
+    },
+    {
+      "kind": "screen",
+      "filename": "w08-execute-all-actions-service-account.png",
+      "score_badge": "SCORE: 60 / 80",
+      "kicker": "Task 6 · Verified Service-Account Execution Setup",
+      "caption": "Choose Execute with selected service account, select All actions (4 actions), and click Start execution.",
+      "kpi_badges": ["Selected SA Auth", "All 4 Actions"],
+      "callouts": [
+        {"box": [0.635, 0.160, 0.285, 0.115], "color": "green", "label": "Execute with Selected Service Account"},
+        {"box": [0.635, 0.510, 0.342, 0.405], "color": "blue", "label": "All Actions (4 Workspace Actions)"}
+      ],
+      "zoom": {"cx": 0.78, "cy": 0.48, "scale": 1.42, "mode": "in"},
+      "duration": 9
+    },
+    {
+      "kind": "screen",
+      "filename": "w10-workflow-execution-succeeded.png",
+      "score_badge": "SCORE: 60 / 80",
+      "kicker": "Task 6 · Workflow Execution Succeeded in 9 Seconds",
+      "caption": "All four compiled SQL actions succeeded in dependency order: upstream views first, dependent table second.",
+      "kpi_badges": ["Status: Success", "Duration: 9s", "4/4 Green"],
+      "callouts": [
+        {"box": [0.152, 0.185, 0.230, 0.125], "color": "green", "label": "Succeeded in 9 Seconds"},
+        {"box": [0.148, 0.495, 0.805, 0.175], "color": "blue", "label": "All 4 Actions Green in BigQuery"}
+      ],
+      "zoom": {"cx": 0.48, "cy": 0.44, "scale": 1.38, "mode": "in"},
+      "duration": 9
+    },
+    {
+      "kind": "card",
+      "score_badge": "SCORE: 60 / 80",
+      "kicker": "Task 6 · Under the Hood of Dataform Compilation",
+      "title": "How Dataform Compiles `${ref()}` into Idempotent DDL",
+      "subtitle": "Inspecting `View details` on `quickstart-table` reveals the exact SQL sent to BigQuery",
+      "left_kicker": "COMPILED EXECUTION GUARANTEES",
+      "bullets": [
+        "Auto-creates target schema `dataform` if missing (`CREATE SCHEMA IF NOT EXISTS`)",
+        "Drops conflicting view/materialized-view object types safely before table replacement",
+        "Replaces `${ref(\"quickstart-source\")}` with `` `<PROJECT_ID>.dataform.quickstart-source` ``",
+        "Executes `CREATE OR REPLACE TABLE` atomically in `2 seconds`"
+      ],
+      "code_title": "COMPILED BIGQUERY DDL (quickstart-table)",
+      "code": "CREATE OR REPLACE TABLE `<PROJECT_ID>.dataform.quickstart-table`\nOPTIONS()\nAS (\n  SELECT\n    fruit,\n    SUM(count) as count\n  FROM `<PROJECT_ID>.dataform.quickstart-source`\n  GROUP BY 1\n);",
+      "footer": "Task 6 Execution Logs · Zero manual dataset hardcoding",
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w11-workflow-table-executed-sql.png",
+      "score_badge": "SCORE: 60 / 80",
+      "kicker": "Task 6 · Per-Action Log & Executed DDL Inspection",
+      "caption": "Action details for quickstart-table confirm Success in 2 seconds, Job ID, and generated CREATE TABLE DDL.",
+      "kpi_badges": ["Table Action: 2s", "Idempotent DDL"],
+      "callouts": [
+        {"box": [0.472, 0.088, 0.445, 0.140], "color": "green", "label": "2s Action Success & Job ID"},
+        {"box": [0.472, 0.800, 0.460, 0.155], "color": "blue", "label": "Compiled CREATE OR REPLACE TABLE"}
+      ],
+      "zoom": {"cx": 0.70, "cy": 0.55, "scale": 1.45, "mode": "in"},
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "s14-checkpoint-4.png",
+      "score_badge": "SCORE: 80 / 80",
+      "kicker": "Checkpoint 4 Verified · Final Score 80 / 80",
+      "caption": "Create and execute the SQL workflow passed: 20/20 — all four official checkpoints complete!",
+      "kpi_badges": ["Checkpoint 4: 20/20", "Final: 80/80"],
+      "duration": 5
+    },
+    {
+      "kind": "card",
+      "score_badge": "SCORE: 80 / 80",
+      "kicker": "Bonus Engineering Verification · BigQuery Studio",
+      "title": "Independently Verify `dataform.quickstart-table`",
+      "subtitle": "Never rely on orchestrator checkmarks alone — validate materialized row counts & job telemetry",
+      "left_kicker": "EXPECTED BIGQUERY OUTPUT",
+      "bullets": [
+        "Dry-run query validator estimates `65 B` before execution",
+        "Returns exact 4 aggregated fruit rows: `apples: 2`, `bananas: 0`, `oranges: 5`, `pears: 1`",
+        "Confirms `quickstart-source` view -> `quickstart-table` materialization end-to-end",
+        "Measured job telemetry: `390 ms` duration, `65 B processed`, `10 MB billed`, `4 slot-ms`"
+      ],
+      "code_title": "BIGQUERY STUDIO VERIFICATION QUERY",
+      "code": "SELECT\n  fruit,\n  count\nFROM `<PROJECT_ID>.dataform.quickstart-table`\nORDER BY fruit;\n\n-- Expected 4 rows:\n-- apples: 2 | bananas: 0 | oranges: 5 | pears: 1",
+      "footer": "Independent BigQuery Verification · Student Account Telemetry",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w12-bigquery-query-results.png",
+      "score_badge": "SCORE: 80 / 80",
+      "kicker": "BigQuery Studio · Verified 4 Aggregated Fruit Rows",
+      "caption": "Querying dataform.quickstart-table returns apples (2), bananas (0), oranges (5), and pears (1).",
+      "kpi_badges": ["Rows: 4 / 4", "Validator: 65 B"],
+      "callouts": [
+        {"box": [0.315, 0.172, 0.420, 0.325], "color": "blue", "label": "65 B Validator & Verification SQL"},
+        {"box": [0.395, 0.605, 0.235, 0.215], "color": "green", "label": "Exact 4 Aggregated Fruit Rows"}
+      ],
+      "zoom": {"cx": 0.48, "cy": 0.66, "scale": 1.58, "mode": "in"},
+      "duration": 9
+    },
+    {
+      "kind": "screen",
+      "filename": "w13-bigquery-job-information.png",
+      "score_badge": "SCORE: 80 / 80",
+      "kicker": "BigQuery Studio · Verified Job Execution Telemetry",
+      "caption": "Job information confirms student identity, 390 ms runtime, 65 B processed, 10 MB billed, and 4 slot-ms.",
+      "pitfall_banner": "10 MB billed on a 65 B scan is BigQuery's standard on-demand minimum per interactive query!",
+      "kpi_badges": ["390 ms", "65 B Processed", "4 slot-ms"],
+      "callouts": [
+        {"box": [0.405, 0.650, 0.445, 0.330], "color": "green", "label": "390 ms | 65 B | 10 MB Billed | 4 slot-ms"}
+      ],
+      "zoom": {"cx": 0.56, "cy": 0.78, "scale": 1.58, "mode": "in"},
+      "duration": 8
+    },
+    {
+      "kind": "card",
+      "card_type": "patterns",
+      "score_badge": "ENTERPRISE ARCHITECTURE",
+      "kicker": "Northwell Health Clinical ELT · Architecture Guidance",
+      "title": "Production Design Patterns vs. Anti-Patterns",
+      "subtitle": "Applying Lab 04 Dataform concepts to enterprise healthcare Bronze / Silver / Gold marts",
+      "bullets": [],
+      "patterns": [
+        {
+          "good_title": "Declarative `${ref()}` Lineage Across Medallion Layers",
+          "good_body": "Chain Bronze HL7/FHIR views into Silver & Gold clinical marts via `${ref()}` so Dataform parallelizes independent nodes and guarantees upstream freshness.",
+          "bad_title": "Time-Offset Scheduled Saved Queries",
+          "bad_body": "Scheduling independent SQL scripts 15 minutes apart silently publishes stale inpatient census KPIs whenever upstream ingestion lags."
+        },
+        {
+          "good_title": "Built-In Dataform Assertions (`uniqueKey`, `nonNull`)",
+          "good_body": "Gate downstream Gold table refreshes on automated SQLX data-quality assertions stored in `dataform_assertions`.",
+          "bad_title": "Hardcoded `project.dataset.table` Identifiers",
+          "bad_body": "Hardcoding production dataset strings breaks isolated developer workspaces and blinds the Dataform Compiled Graph."
+        },
+        {
+          "good_title": "Dedicated Service Accounts + Git Release Configs",
+          "good_body": "Run production workflows via least-privilege Service Accounts with `Token Creator` and Git-tagged release configurations.",
+          "bad_title": "Human End-User OAuth Credentials in Pipelines",
+          "bad_body": "Binding pipelines to individual analyst OAuth tokens fails on consent blocks (`403`), MFA prompts, or staff rotation."
+        }
+      ],
+      "footer": "CPIDE Module 4 · Enterprise Dataform Best Practices",
+      "duration": 10
+    },
+    {
+      "kind": "card",
+      "card_type": "summary",
+      "score_badge": "VERIFIED: 80 / 80",
+      "kicker": "Lab 04 Complete · Verified Telemetry & Scorecard",
+      "title": "Lab 04 Summary: Declarative SQL Workflows in Dataform",
+      "subtitle": "Every checkpoint, failure recovery, and BigQuery output verified end-to-end",
+      "kpis": [
+        {"value": "80 / 80", "label": "Official Lab Score", "sub": "All 4 Checkpoints Passed"},
+        {"value": "9 sec", "label": "DAG Wall Runtime", "sub": "4 Compiled SQL Actions"},
+        {"value": "4 Rows", "label": "Materialized Output", "sub": "dataform.quickstart-table"},
+        {"value": "65 B", "label": "Bytes Processed", "sub": "390 ms · 4 slot-ms"}
+      ],
+      "bullets": [
+        "Always align Dataform repository region with your active lab `default_zone` (`us-east4-c` -> `us-east4`)",
+        "Initialize workspaces first so `workflow_settings.yaml` resolves `${ref()}` namespaces cleanly",
+        "Bypass Qwiklabs end-user OAuth `403 Forbidden` by executing with a Service Account + `Service Account Token Creator`",
+        "Inspect both Dataform `Compiled graph` before execution and BigQuery `Job information` after materialization"
+      ],
+      "footer": "Companion Guide: walkthrough-student.html & lab04-walkthrough-student.pdf",
+      "duration": 9
+    }
+  ]
+}

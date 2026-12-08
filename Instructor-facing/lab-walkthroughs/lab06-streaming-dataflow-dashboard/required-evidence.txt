@@ -1,0 +1,19 @@
+930 total rows
+363 enroute rows
+Official activity
+N/A.
+2 min 37 sec
+243,933 bytes written
+221 ms
+176 ms
+685 rows
+My Saved Query
+Canceled
+dashboard_sort
+total_rides
+total_passengers
+total_revenue
+Date Hour Minute (YYYYMMDDhhmm)
+259270
+not ended
+access denied

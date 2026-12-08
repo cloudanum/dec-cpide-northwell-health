@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lab Walkthrough — Loading data into BigQuery</title>
+<style>
+  @page { size: letter; margin: 15mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Arial, sans-serif; color: #1f2937; font-size: 10.2pt; line-height: 1.44; margin: 0; }
+  h1 { font-size: 20pt; color: #1a73e8; margin: 0 0 2mm 0; letter-spacing: -0.2px; }
+  h2 { font-size: 13.5pt; color: #174ea6; border-bottom: 2px solid #1a73e8; padding-bottom: 1mm; margin: 7.5mm 0 3mm 0; page-break-after: avoid; }
+  h3 { font-size: 11.4pt; color: #1a73e8; margin: 4.5mm 0 2mm 0; page-break-after: avoid; }
+  .sub { color: #5f6368; font-size: 9.2pt; margin-bottom: 4mm; }
+  code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.6pt; background: #f1f3f4; padding: 0.5px 3.5px; border-radius: 3px; }
+  pre { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.5pt; background: #f8f9fa; border: 1px solid #e0e0e0; border-left: 4px solid #1a73e8; border-radius: 4px; padding: 2.8mm 3.8mm; white-space: pre-wrap; page-break-inside: avoid; }
+  img { display: block; max-width: 100%; max-height: 148mm; width: auto; border: 1px solid #dadce0; border-radius: 5px; margin: 2.2mm auto; object-fit: contain; page-break-inside: avoid; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  img.widescreen { width: 100%; max-height: none; }
+  img.evidence { max-height: none; margin: 1.8mm auto; }
+  .cap { font-size: 8.6pt; color: #5f6368; margin: -0.8mm 0 3.8mm 0; font-style: italic; text-align: center; page-break-before: avoid; }
+  .note { background: #e8f0fe; border-left: 4px solid #1a73e8; padding: 2.5mm 4mm; margin: 2.8mm 0; border-radius: 0 4px 4px 0; page-break-inside: avoid; }
+  .warn { background: #fef7e0; border-left: 4px solid #f9ab00; padding: 2.5mm 4mm; margin: 2.8mm 0; border-radius: 0 4px 4px 0; page-break-inside: avoid; }
+  .pitfall-inline { background: #fff4e5; border: 1px solid #f59e0b; border-left: 5px solid #dc2626; padding: 2.6mm 4mm; margin: 3mm 0; border-radius: 5px; page-break-inside: avoid; }
+  .pitfall-inline b.pf-tag { color: #b91c1c; text-transform: uppercase; font-size: 8.7pt; letter-spacing: 0.4px; display: block; margin-bottom: 0.8mm; }
+  .result { background: #e6f4ea; border-left: 4px solid #188038; padding: 2.5mm 4mm; margin: 2.8mm 0; border-radius: 0 4px 4px 0; page-break-inside: avoid; }
+  .pitfalls-card { background: linear-gradient(180deg, #fff5f5 0%, #fffbeb 100%); border: 1.5px solid #ef4444; border-left: 6px solid #dc2626; border-radius: 7px; padding: 3.5mm 4.5mm; margin: 4mm 0; page-break-inside: avoid; }
+  .pitfalls-title { font-size: 11.8pt; font-weight: 800; color: #991b1b; margin: 0 0 2mm 0; display: flex; align-items: center; gap: 6px; }
+  .pitfalls-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2.6mm; }
+  .pf-box { background: #ffffff; border: 1px solid #fed7aa; border-left: 3.5px solid #ea580c; border-radius: 5px; padding: 2.2mm 3mm; font-size: 8.8pt; line-height: 1.36; }
+  .pf-box b.pf-h { color: #9a3412; display: block; margin-bottom: 0.8mm; font-size: 9.1pt; }
+  .arch-card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 7px; padding: 3mm 4mm; margin: 3.5mm 0; page-break-inside: avoid; }
+  .arch-hdr { font-size: 8.8pt; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: #1d4ed8; margin-bottom: 2mm; }
+  .patterns-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin: 2.5mm 0 4mm 0; page-break-inside: avoid; }
+  .pat-good { background: #ecfdf5; border: 1px solid #6ee7b7; border-left: 4px solid #059669; border-radius: 5px; padding: 2.5mm 3.5mm; font-size: 9pt; }
+  .pat-bad { background: #fef2f2; border: 1px solid #fca5a5; border-left: 4px solid #dc2626; border-radius: 5px; padding: 2.5mm 3.5mm; font-size: 9pt; }
+  .pat-kicker { font-size: 8pt; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 1mm; }
+  .pat-good .pat-kicker { color: #047857; }
+  .pat-bad .pat-kicker { color: #b91c1c; }
+  table { border-collapse: collapse; margin: 2mm 0 3.8mm 0; font-size: 8.9pt; page-break-inside: avoid; width: 100%; }
+  th { background: #1a73e8; color: #fff; padding: 1.4mm 2.5mm; text-align: left; }
+  td { border: 1px solid #dadce0; padding: 1.2mm 2.5mm; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8f9fa; }
+  .step { margin: 1.8mm 0; }
+  ol, ul { margin: 1.5mm 0 2.8mm 0; padding-left: 6mm; }
+  li { margin-bottom: 1.1mm; }
+  .pagebreak { page-break-before: always; }
+  .small { font-size: 8.6pt; }
+</style>
+</head>
+<body>
+
+<h1>Lab Walkthrough: Loading data into BigQuery</h1>
+<p class="sub"><b>Course:</b> CPIDE — Introduction to Data Engineering on Google Cloud &nbsp;•&nbsp; <b>Customer:</b> Google / Northwell Health &nbsp;•&nbsp; <b>Instructor:</b> Imran Ahmad<br><b>Delivery:</b> December 8, 2026, 9:00 AM–5:00 PM Eastern &nbsp;•&nbsp; <b>Module 01 lab</b> (Trainer Prep lab #400 / CBL085) &nbsp;•&nbsp; <b>Time:</b> 90 minutes &nbsp;•&nbsp; <b>Level:</b> Introductory</p>
+
+<div class="note"><b>How to use this guide.</b> Numbered steps follow the official lab. <b>Blue boxes</b> explain architectural context and BigQuery Studio UI drift, <b>green boxes</b> contain measured telemetry from the live run, and <b>red/amber pitfall boxes</b> flag high-frequency student traps before they cost you points. Every screenshot and metric comes from a verified end-to-end run on <b>December 6, 2026</b> in the temporary <code>student-*@qwiklabs.net</code> account and its <code>qwiklabs-gcp-*</code> project. Replace <code>&lt;PROJECT_ID&gt;</code> if qualifying project names in your own session.</div>
+
+<div class="result"><b>Instructor verdict:</b> all four required tasks, all four 10-point activity checks, and the optional post-append fare comparison were completed and verified. <b>Final score: 40 / 40</b>. Task 3's literal <code>bq load</code> command was attempted in Cloud Shell, which returned <code>No credentialed accounts.</code> in the current trainer tenant; the equivalent BigQuery Studio Cloud Storage batch load with <b>Append to table</b> succeeded with identical append semantics and passed the 10-point checkpoint. Both the exact CLI error and verified Console recovery are documented in Task 3.</div>
+
+<h2>End-to-End Pipeline Architecture (Bronze Ingestion to Silver CTAS)</h2>
+<p>In this lab you build a compact NYC Yellow Taxi warehouse using three foundational BigQuery ingestion patterns that mirror healthcare data engineering pipelines (such as landing hospital claims or ADT batch feeds at Northwell Health): a <b>local CSV upload</b>, a <b>Cloud Storage batch append</b>, and a SQL <b><code>CREATE TABLE ... AS SELECT</code> (CTAS)</b> transformation into a purpose-built analytical table.</p>
+
+<div class="arch-card">
+  <div class="arch-hdr">Lab 01 Verified Data Flow &amp; Measured Scan Reduction</div>
+  <svg viewBox="0 0 920 230" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lab 01 BigQuery ingestion pipeline architecture">
+    <defs>
+      <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+      </marker>
+      <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+      </marker>
+    </defs>
+    <!-- Stage 1: Sources -->
+    <rect x="14" y="20" width="205" height="82" rx="9" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+    <text x="28" y="42" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#1d4ed8">TASK 2 • LOCAL CSV UPLOAD</text>
+    <text x="28" y="61" font-family="Menlo, monospace" font-size="10.5" fill="#0f172a">subset_1.csv (870 KB)</text>
+    <text x="28" y="79" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#0369a1">10,018 rows • 1,317 ms load</text>
+    <text x="28" y="94" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.5" fill="#475569">Schema: Auto detect (17 cols)</text>
+
+    <rect x="14" y="126" width="205" height="86" rx="9" fill="#fffbeb" stroke="#f59e0b" stroke-width="2"/>
+    <text x="28" y="148" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#b45309">TASK 3 • GCS BATCH APPEND</text>
+    <text x="28" y="166" font-family="Menlo, monospace" font-size="10.5" fill="#0f172a">subset_2.csv (GCS URI)</text>
+    <text x="28" y="184" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#b45309">+10,006 rows • 1,447 ms load</text>
+    <text x="28" y="200" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.5" fill="#78350f">Write pref: Append to table</text>
+
+    <!-- Arrows to Bronze -->
+    <path d="M 219 61 L 278 96" stroke="#2563eb" stroke-width="2.3" fill="none" marker-end="url(#arrowBlue)"/>
+    <path d="M 219 168 L 278 134" stroke="#2563eb" stroke-width="2.3" fill="none" marker-end="url(#arrowBlue)"/>
+
+    <!-- Stage 2: Bronze Table -->
+    <rect x="284" y="54" width="218" height="122" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.2"/>
+    <rect x="296" y="65" width="96" height="19" rx="4" fill="#0284c7"/>
+    <text x="304" y="78" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#ffffff">BRONZE TABLE</text>
+    <text x="296" y="102" font-family="Menlo, monospace" font-size="12" font-weight="700" fill="#0f172a">nyctaxi.2018trips</text>
+    <text x="296" y="122" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0369a1">20,024 rows • 2.46 MB</text>
+    <text x="296" y="140" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" fill="#334155">Location: US • 17 nullable cols</text>
+    <text x="296" y="158" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" fill="#334155">Top-5 fares: 300, 275, 200, 150, 150</text>
+
+    <!-- Arrow Bronze to Silver CTAS -->
+    <path d="M 502 115 L 558 115" stroke="#059669" stroke-width="2.4" fill="none" marker-end="url(#arrowGreen)"/>
+    <text x="509" y="104" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#047857">CTAS (M=1)</text>
+
+    <!-- Stage 3: Silver Table -->
+    <rect x="564" y="54" width="186" height="122" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2.2"/>
+    <rect x="576" y="65" width="92" height="19" rx="4" fill="#059669"/>
+    <text x="584" y="78" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#ffffff">SILVER TABLE</text>
+    <text x="576" y="102" font-family="Menlo, monospace" font-size="11" font-weight="700" fill="#0f172a">nyctaxi.january_trips</text>
+    <text x="576" y="122" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#047857">1,523 rows • 191.86 KB</text>
+    <text x="576" y="140" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" fill="#334155">DDL runtime: 890 ms</text>
+    <text x="576" y="158" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" font-weight="700" fill="#065f46">12.8× smaller scan footprint</text>
+
+    <!-- Arrow Silver to Insight -->
+    <path d="M 750 115 L 784 115" stroke="#059669" stroke-width="2.4" fill="none" marker-end="url(#arrowGreen)"/>
+
+    <!-- Stage 4: Analytical Query -->
+    <rect x="790" y="54" width="118" height="122" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+    <text x="800" y="77" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" font-weight="700" fill="#4338ca">JAN ANALYTICS</text>
+    <text x="800" y="102" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="800" fill="#1e1b4b">28.04 mi</text>
+    <text x="800" y="120" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" fill="#312e81">6 pax • $64.56</text>
+    <text x="800" y="138" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.5" fill="#4338ca">Scan: 191.86 KB</text>
+    <text x="800" y="155" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.5" fill="#4338ca">Billed: 10 MB min</text>
+  </svg>
+</div>
+
+<div class="pitfalls-card">
+  <div class="pitfalls-title">⚠️ Critical Pitfalls to Avoid in Lab 01 (Read Before Starting)</div>
+  <div class="pitfalls-grid">
+    <div class="pf-box">
+      <b class="pf-h">1. Wrong Google Account / Project Profile</b>
+      Running BigQuery in your personal or corporate browser profile instead of <code>student-*@qwiklabs.net</code> (<code>qwiklabs-gcp-*</code>) causes every checkpoint to score <b>0 / 10</b>. Always verify the top-bar project picker and student avatar first.
+    </div>
+    <div class="pf-box">
+      <b class="pf-h">2. Flattening <code>#standardSQL</code> onto Line 1</b>
+      In GoogleSQL, <code>#</code> starts a single-line comment. If copy/paste loses the newline after <code>#standardSQL</code>, the entire query becomes a comment and the validator stays stuck on <b>“Type a query to get started.”</b>
+    </div>
+    <div class="pf-box">
+      <b class="pf-h">3. <code>--noreplace</code> CLI vs. <code>Write if empty</code> UI Trap</b>
+      In <code>bq load</code>, <code>--noreplace</code> means <b>APPEND</b> (<code>WRITE_APPEND</code>). In the Console UI, however, the default Write preference is <b>Write if empty</b> (<code>WRITE_EMPTY</code>), which fails with <code>Already Exists</code> unless switched to <b>Append to table</b>.
+    </div>
+    <div class="pf-box">
+      <b class="pf-h">4. Entering <code>gs://</code> Prefix in Console GCS URI</b>
+      The Console GCS input expects <code>cloud-training/OCBL013/...csv</code> <b>without</b> <code>gs://</code>. Until a valid CSV path is entered and blurred, File format stays stuck on <b>Avro</b> and hides the <b>Auto detect</b> checkbox.
+    </div>
+    <div class="pf-box">
+      <b class="pf-h">5. Cloud Shell Missing Active Credential</b>
+      If Cloud Shell reports <code>No credentialed accounts.</code> on <code>bq load</code>, either authenticate exclusively with the lab's <code>student-*@qwiklabs.net</code> account or use the equivalent BigQuery Studio GCS <b>Append to table</b> flow.
+    </div>
+    <div class="pf-box">
+      <b class="pf-h">6. 10 MB Minimum Billing &amp; <code>FLOAT</code> Money Columns</b>
+      On-demand SQL queries bill a <b>10 MB</b> minimum per table scanned (even when scanning <b>191.86 KB</b>; batch load jobs are free). Also note autodetect maps currency fields to binary <code>FLOAT</code>—use exact <code>NUMERIC</code> in healthcare/financial production schemas.
+    </div>
+  </div>
+</div>
+
+<h2>Setup and Current BigQuery Studio UI Notes</h2>
+<ol>
+  <li>Open the Google Cloud Console in an incognito window (or dedicated session) using your temporary <code>student-*@qwiklabs.net</code> credentials. Accept the Google Workspace terms, click <b>Agree and continue</b> on Cloud terms if prompted, and dismiss any introductory tour banners.</li>
+  <li>Navigate to <b>Navigation menu → BigQuery</b>. Expand the left <b>Explorer</b> pane so your temporary <code>qwiklabs-gcp-*</code> project tree is visible.</li>
+  <li>Confirm both the top-bar project picker (<code>qwiklabs-gcp-*</code>) and top-right account avatar (<code>student-*@qwiklabs.net</code>) match the lab's provisioned environment.</li>
+</ol>
+<div class="warn"><b>Do not click End Lab until you have verified all 40 / 40 points.</b> Ending the lab tears down the temporary project and deletes all datasets and tables permanently.</div>
+
+<h2>Task 1. Create a new dataset to store tables</h2>
+<div class="pitfall-inline">
+  <b class="pf-tag">⚠️ Pitfall to Avoid — Dataset ID vs. Project ID &amp; Region</b>
+  In the Create dataset dialog, confirm you are typing <code>nyctaxi</code> into <b>Dataset ID</b> (not overwriting Project ID) and leave the data location in <b>US</b> (multi-region) so subsequent GCS loads and CTAS queries run in the same location boundary.
+</div>
+<div class="step"><b>1.</b> In the BigQuery Studio <b>Explorer</b> pane, click the three-dot <b>View actions</b> menu next to your <code>qwiklabs-gcp-*</code> project ID → <b>Create dataset</b>.</div>
+<div class="step"><b>2.</b> Set <b>Dataset ID</b> to <code>nyctaxi</code>, leave Location type at default (<b>US</b> multi-region), and click <b>Create dataset</b>.</div>
+<div class="step"><b>3.</b> Expand your project node and <code>nyctaxi</code> in Explorer to confirm the dataset is ready in your workspace.</div>
+<img class="widescreen" src="screenshots/w01-bigquery-studio-nyctaxi.png" alt="BigQuery Studio Explorer showing nyctaxi dataset and tables">
+<p class="cap">BigQuery Studio widescreen view showing the temporary student project, expanded <code>nyctaxi</code> dataset, and table inventory in US multi-region.</p>
+<div class="note"><b>Architecture note:</b> A BigQuery dataset is the access-control (IAM), default expiration, and physical region boundary for tables and views. Load jobs remain free, and every query or CTAS referencing <code>nyctaxi</code> executes inside its <b>US</b> location.</div>
+<div class="result"><b>Activity check 1:</b> “Running Step successful. Time =&gt; 0.977470858 Points =&gt; 10 Message =&gt; Assessment completed!”</div>
+<img class="evidence" src="screenshots/s02-task1-activity-check.png" alt="Task 1 activity check, 10 points">
+
+<h2>Task 2. Ingest a new dataset from a CSV</h2>
+<div class="step"><b>1. Download subset 1.</b> Download <a href="https://storage.googleapis.com/cloud-training/OCBL013/nyc_tlc_yellow_trips_2018_subset_1.csv"><code>nyc_tlc_yellow_trips_2018_subset_1.csv</code></a> to your local workstation.</div>
+<div class="result"><b>Measured source file:</b> 870,751 bytes; 10,019 lines (1 header + <b>10,018 rows</b>); SHA-256 <code>9049e597c0ae49b9fb8016168d3f6c9bfbc99717ac4a14d6eceab00bda335f8c</code>.</div>
+<div class="step"><b>2. Configure the CSV upload load job.</b> Open <code>nyctaxi</code> → click <b>+ Create Table</b>:</div>
+<ul>
+  <li><b>Source — Create table from:</b> <code>Upload</code> → select <code>nyc_tlc_yellow_trips_2018_subset_1.csv</code> → <b>File format:</b> <code>CSV</code>.</li>
+  <li><b>Destination:</b> Project = your <code>qwiklabs-gcp-*</code> project, Dataset = <code>nyctaxi</code>, Table = <code>2018trips</code>, Table type = <code>Native table</code>.</li>
+  <li><b>Schema:</b> Check <b>Auto detect</b> (“Schema will be automatically generated.”), leave partitioning and advanced options at defaults, and click <b>Create table</b>.</li>
+</ul>
+<img class="widescreen" src="screenshots/w02-create-table-upload-form.png" alt="Create table Upload CSV dialog for nyctaxi.2018trips">
+<p class="cap">Create table dialog configured for local CSV upload into <code>nyctaxi.2018trips</code> with <b>Auto detect</b> enabled.</p>
+
+<div class="result"><b>Initial upload telemetry:</b> Toast confirmed <b>“2018trips” created.</b> The initial table landed <b>10,018 rows</b> and <b>1.23 MB</b> logical bytes. Load job finished in <b>1,317 ms</b> (1,292,322 bytes processed, 126 slot ms, <code>total_bytes_billed = null</code> because BigQuery batch loads from CSV/GCS do not incur per-byte scan charges).</div>
+<img src="screenshots/s04-initial-load-details.png" alt="Initial table details showing 10,018 rows and 1.23 MB">
+<p class="cap">Initial <code>nyctaxi.2018trips</code> Details immediately after Task 2 upload: <b>10,018 rows</b> and <b>1.23 MB</b> logical storage.</p>
+
+<div class="step"><b>3. Inspect the autodetected 17-column schema and table preview.</b> Open <code>2018trips</code> and review the <b>Schema</b> and <b>Preview</b> tabs:</div>
+<img class="widescreen" src="screenshots/w03-2018trips-schema.png" alt="2018trips Schema tab showing all 17 autodetected columns">
+<p class="cap">All 17 nullable columns autodetected by BigQuery: 6 <code>INTEGER</code>, 2 <code>TIMESTAMP</code>, 8 <code>FLOAT</code>, and 1 <code>BOOLEAN</code> (<code>store_and_fwd_flag</code>).</p>
+
+<img class="widescreen" src="screenshots/w05-2018trips-preview.png" alt="2018trips Preview tab showing real NYC Yellow Taxi rows">
+<p class="cap">The <b>Preview</b> tab inspects stored rows free of charge (0 bytes scanned/billed) — always use Preview instead of <code>SELECT * LIMIT 50</code> to eyeball table structure!</p>
+
+<div class="pitfall-inline">
+  <b class="pf-tag">⚠️ Pitfall to Avoid — Autodetect <code>FLOAT</code> on Monetary Fields</b>
+  Notice that <code>fare_amount</code>, <code>tip_amount</code>, <code>tolls_amount</code>, and <code>total_amount</code> were autodetected as binary <code>FLOAT</code> (<code>FLOAT64</code>). While convenient for exploratory Bronze loads, binary floating-point introduces base-2 rounding artifacts during financial aggregations. In Northwell Health claims, billing, or revenue pipelines, enforce explicit <code>NUMERIC</code> (38 digits, 9 decimal places) schemas.
+</div>
+
+<h3>Running SQL Queries: Top Five Fares &amp; the <code>#standardSQL</code> Pitfall</h3>
+<div class="pitfall-inline">
+  <b class="pf-tag">⚠️ Pitfall to Avoid — Never Flatten <code>#standardSQL</code> onto the Query Line</b>
+  <code>#standardSQL</code> is an optional legacy prefix telling BigQuery to use GoogleSQL (already the default in BigQuery Studio). Because <code>#</code> begins a comment, pasting <code>#standardSQL SELECT * ...</code> onto a single line comments out the entire SQL statement and leaves the validator stuck on <b>“Type a query to get started.”</b> Keep <code>#standardSQL</code> on its own line 1, or omit it completely.
+</div>
+<div class="step"><b>4.</b> Open a new <b>SQL query</b> tab (<code>+</code>), paste the query below with line breaks intact, verify the green validator checkmark in the bottom status bar, and click <b>Run</b>:</div>
+<pre>#standardSQL
+SELECT
+  *
+FROM
+  nyctaxi.2018trips
+ORDER BY
+  fare_amount DESC
+LIMIT 5</pre>
+
+<img class="widescreen" src="screenshots/w06-standardsql-pitfall.png" alt="Query editor showing #standardSQL on line 1 and green validator">
+<p class="cap">Keeping <code>#standardSQL</code> isolated on line 1 preserves syntax highlighting and activates the green pre-flight byte validator.</p>
+
+<div class="result"><b>Initial pre-append query telemetry (10,018-row table):</b> Validator estimated <b>1.23 MB</b>. Execution completed in <b>197 ms</b>, processed <b>1.23 MB</b>, billed <b>10 MB</b> (on-demand minimum), and consumed <b>19 slot ms</b>. Initial top-5 fares before Task 3 append were <code>300.00, 150.00, 145.00, 140.00, 138.00</code>.</div>
+<div class="result"><b>Activity check 2:</b> “Running Step successful. Time =&gt; 2.814825128 Points =&gt; 10 Message =&gt; Assessment completed!”</div>
+<img class="evidence" src="screenshots/s09-task2-activity-check.png" alt="Task 2 activity check, 10 points">
+
+<h2>Task 3. Ingest a new dataset from Google Cloud Storage (Append Batch 2)</h2>
+<p>Next, append the second 2018 trip subset from Cloud Storage into <code>nyctaxi.2018trips</code> without overwriting the first 10,018 rows. The official CLI command is:</p>
+<pre>bq load \
+  --source_format=CSV \
+  --autodetect \
+  --noreplace \
+  nyctaxi.2018trips \
+  gs://cloud-training/OCBL013/nyc_tlc_yellow_trips_2018_subset_2.csv</pre>
+
+<div class="pitfall-inline">
+  <b class="pf-tag">⚠️ Three Task 3 Pitfalls — Cloud Shell Auth, Omit <code>gs://</code> in UI, and <code>Append to table</code></b>
+  <b>(a)</b> In <code>bq load</code>, <code>--noreplace</code> means <b>append</b> (<code>WRITE_APPEND</code>), whereas <code>--replace</code> truncates and overwrites.<br>
+  <b>(b)</b> In this trainer tenant, Cloud Shell may launch without active student credentials (<code>No credentialed accounts.</code>). Never authenticate with a personal account; either run <code>gcloud auth login</code> as <code>student-*@qwiklabs.net</code> or use BigQuery Studio's native GCS load.<br>
+  <b>(c)</b> In the BigQuery Studio Create table form, omit <code>gs://</code> from the GCS path so CSV validation unlocks <b>Auto detect</b>, and expand <b>Advanced options → Write preference → Append to table</b> (replacing the default <code>Write if empty</code>).
+</div>
+
+<div class="step"><b>1. Observed Cloud Shell credential trap.</b> Running <code>bq load</code> in Cloud Shell returned <code>You do not currently have an active account selected</code>, and <code>gcloud auth list</code> confirmed <b>No credentialed accounts.</b></div>
+<img src="screenshots/s10-cloud-shell-auth-error.png" alt="Cloud Shell active account error during Task 3">
+<p class="cap">Observed Cloud Shell credential state in the live trainer tenant; recovered cleanly via BigQuery Studio's native GCS load job.</p>
+
+<div class="step"><b>2. Verified BigQuery Studio GCS Append workflow.</b> Select <code>nyctaxi</code> → <b>+ Create Table</b>:</div>
+<ol>
+  <li><b>Create table from:</b> <code>Google Cloud Storage</code>.</li>
+  <li><b>Select file from GCS bucket:</b> <code>cloud-training/OCBL013/nyc_tlc_yellow_trips_2018_subset_2.csv</code> (no <code>gs://</code> prefix). When the green validation checkmark appears, <b>File format</b> switches automatically from <code>Avro</code> to <code>CSV</code>.</li>
+  <li><b>Destination &amp; Schema:</b> Dataset = <code>nyctaxi</code>, Table = <code>2018trips</code>, and check <b>Auto detect</b>.</li>
+  <li>Expand <b>Advanced options</b> and set <b>Write preference</b> = <b>Append to table</b>, then click <b>Create table</b>.</li>
+</ol>
+<img class="widescreen" src="screenshots/w09a-gcs-source-csv-validated.png" alt="GCS URI validated without gs:// prefix unlocking CSV and Auto detect">
+<p class="cap">Entering the bucket/object path without <code>gs://</code> triggers the green file check, flips File format to <code>CSV</code>, and reveals <b>Auto detect</b>.</p>
+
+<img class="widescreen" src="screenshots/w09-gcs-append-write-preference.png" alt="Advanced options showing Write preference set to Append to table">
+<p class="cap">Critical setting under <b>Advanced options</b>: change Write preference from <code>Write if empty</code> to <b>Append to table</b> (UI equivalent of <code>--noreplace</code>).</p>
+
+<div class="result"><b>Batch append telemetry:</b> Second load job completed in <b>1,447 ms</b> (1,290,774 bytes processed, 212 slot ms), appending <b>10,006 rows</b>. Total inventory in <code>nyctaxi.2018trips</code> doubled from <b>10,018 rows</b> (1.23 MB) to <b>20,024 rows</b> and <b>2.46 MB</b> logical storage (388.58 KB compressed physical storage in <b>US</b>).</div>
+<img class="widescreen" src="screenshots/w04-2018trips-details.png" alt="2018trips Details tab showing 20,024 rows and 2.46 MB">
+<p class="cap">Post-append <code>nyctaxi.2018trips</code> Details tab confirming <b>20,024 rows</b>, <b>2.46 MB</b> logical bytes, and <b>388.58 KB</b> compressed physical bytes (~6.3× columnar compression).</p>
+
+<div class="result"><b>Activity check 3:</b> “Running Step successful. Time =&gt; 1.654004298 Points =&gt; 10 Message =&gt; Assessment completed!”</div>
+<img class="evidence" src="screenshots/s13-task3-activity-check.png" alt="Task 3 activity check, 10 points">
+
+<h3>Post-Append Verification: Top Five Fares Across All 20,024 Rows</h3>
+<div class="step"><b>3.</b> Re-run the top-five fare query against the appended <code>nyctaxi.2018trips</code> table:</div>
+<div class="result"><b>Post-append top fares changed:</b> The top five <code>fare_amount</code> values are now <b>300, 275, 200, 150, 150</b> (subset 2 contributed the $275.00, $200.00, and second $150.00 trips). On the initial post-append run, execution took <b>234 ms</b> (199 ms on widescreen verification), processed <b>2.46 MB</b>, and billed the <b>10 MB</b> on-demand minimum.</div>
+
+<table>
+<tr><th>Rank</th><th>Pickup (UTC)</th><th>Passengers</th><th>Distance (mi)</th><th>Fare ($)</th><th>Total ($)</th></tr>
+<tr><td>1</td><td>2018-03-12 16:40:36 UTC</td><td>1</td><td>37.39</td><td>300.00</td><td>339.06</td></tr>
+<tr><td>2</td><td>2018-06-01 13:27:05 UTC</td><td>1</td><td>63.08</td><td>275.00</td><td>339.97</td></tr>
+<tr><td>3</td><td>2018-05-05 23:53:12 UTC</td><td>3</td><td>7.43</td><td>200.00</td><td>200.80</td></tr>
+<tr><td>4</td><td>2018-05-16 01:22:11 UTC</td><td>1</td><td>0.00</td><td>150.00</td><td>180.35</td></tr>
+<tr><td>5</td><td>2018-12-14 13:02:29 UTC</td><td>1</td><td>18.00</td><td>150.00</td><td>150.30</td></tr>
+</table>
+
+<img class="widescreen" src="screenshots/w07-top-fares-results.png" alt="Top 5 fares query results showing 300, 275, 200, 150, 150">
+<p class="cap">Results grid showing all five highest-fare trips (<b>300, 275, 200, 150, 150</b>) across the combined 20,024-row dataset.</p>
+
+<img class="widescreen" src="screenshots/w08-top-fares-job-info.png" alt="Job information showing 2.46 MB processed and 10 MB billed">
+<p class="cap"><b>Job information</b> tab confirming student identity, <b>2.46 MB</b> bytes processed, and the <b>10 MB</b> on-demand minimum bytes billed.</p>
+
+<h2>Task 4. Create tables from other tables with DDL (CTAS)</h2>
+<div class="pitfall-inline">
+  <b class="pf-tag">⚠️ Pitfall to Avoid — Idempotent DDL &amp; Unpartitioned CTAS Scans</b>
+  Plain <code>CREATE TABLE</code> fails with <code>Already Exists</code> if re-run during debugging; use <code>CREATE OR REPLACE TABLE</code> when iterating on Silver transformation scripts. In addition, filtering <code>EXTRACT(Month FROM pickup_datetime) = 1</code> on an unpartitioned Bronze table scans all <b>2.46 MB</b> once to materialize a 12.8× smaller January table (<b>191.86 KB</b>) for downstream queries.
+</div>
+<div class="step"><b>1. Materialize <code>nyctaxi.january_trips</code> with DDL.</b> In a new SQL query tab, run:</div>
+<pre>#standardSQL
+CREATE TABLE
+  nyctaxi.january_trips AS
+SELECT
+  *
+FROM
+  nyctaxi.2018trips
+WHERE
+  EXTRACT(Month FROM pickup_datetime) = 1;</pre>
+
+<div class="result"><b>DDL telemetry:</b> Validator estimated <b>2.46 MB</b>. BigQuery materialized <code>nyctaxi.january_trips</code> in <b>890 ms</b> (processed <b>2.46 MB</b>, billed <b>10 MB</b>, 1,135 slot ms), landing <b>1,523 rows</b> and <b>191.86 KB</b> logical storage (32.93 KB physical compressed bytes) in <b>US</b>.</div>
+<img class="widescreen" src="screenshots/w10-ctas-january-trips.png" alt="Split view showing CTAS DDL query and january_trips Details with 1,523 rows">
+<p class="cap">Side-by-side BigQuery Studio split view: idempotent CTAS DDL validated at <b>2.46 MB</b> on the left, and the resulting <code>nyctaxi.january_trips</code> Details (<b>1,523 rows</b>, <b>191.86 KB</b>) on the right.</p>
+
+<div class="step"><b>2. Query the longest January trip.</b> In a new SQL query tab, run:</div>
+<pre>#standardSQL
+SELECT
+  *
+FROM
+  nyctaxi.january_trips
+ORDER BY
+  trip_distance DESC
+LIMIT 1</pre>
+
+<div class="result"><b>Analytical query telemetry &amp; scan reduction:</b> Query completed in <b>195 ms</b> (170 ms on widescreen verification), processed only <b>191.86 KB</b> (a <b>12.8× scan reduction</b> vs. <b>2.46 MB</b> on <code>2018trips</code>!), billed the <b>10 MB</b> on-demand minimum, and used <b>10 slot ms</b>. The winning trip covered <b>28.04 miles</b> on <code>2018-01-11 09:30:17 UTC</code> with <b>6 passengers</b> ($52.00 fare, $6.00 tip, $5.76 tolls, <b>$64.56</b> total).</div>
+
+<img class="widescreen" src="screenshots/w11-longest-january-trip.png" alt="Longest January trip query returning 28.04 miles with 191.86 KB validator">
+<p class="cap">Querying <code>nyctaxi.january_trips</code> scans just <b>191.86 KB</b> and returns the <b>28.04 miles</b> January 11, 2018 trip (6 passengers, $52.00 base fare, $64.56 total).</p>
+
+<img class="widescreen" src="screenshots/w12-longest-january-job-info.png" alt="Longest January trip Job information showing 191.86 KB processed and 10 MB billed">
+<p class="cap"><b>Job information</b> proves the 12.8× scan reduction (<b>191.86 KB</b> processed vs. <b>2.46 MB</b>) while illustrating BigQuery's <b>10 MB</b> on-demand minimum charge.</p>
+
+<div class="result"><b>Activity check 4:</b> “Running Step successful. Time =&gt; 1.58016247 Points =&gt; 10 Message =&gt; Assessment completed!”</div>
+<img class="evidence" src="screenshots/s19-task4-activity-check.png" alt="Task 4 activity check, 10 points">
+
+<h2>Production Design Patterns vs. Anti-Patterns (Northwell Health Context)</h2>
+<div class="patterns-grid">
+  <div class="pat-good">
+    <div class="pat-kicker">✓ Production Design Pattern 1</div>
+    <b>Explicit Versioned Schemas with <code>NUMERIC</code> Currency</b><br>
+    Check JSON/Terraform table schemas into Git and type financial/clinical charges (claims, copays, fares) as exact <code>NUMERIC</code> / <code>BIGNUMERIC</code> with explicit <code>REQUIRED</code> keys.
+  </div>
+  <div class="pat-bad">
+    <div class="pat-kicker">✕ Anti-Pattern to Avoid 1</div>
+    <b>Relying on <code>--autodetect</code> in Production Pipelines</b><br>
+    Autodetect infers currency as binary <code>FLOAT64</code> and makes every column <code>NULLABLE</code>; a single malformed CSV batch can silently widen types or break downstream views.
+  </div>
+  <div class="pat-good">
+    <div class="pat-kicker">✓ Production Design Pattern 2</div>
+    <b>Partitioned &amp; Clustered Tables Instead of Monthly Shards</b><br>
+    Define <code>PARTITION BY DATE(pickup_datetime) CLUSTER BY vendor_id</code> on one unified table so January queries prune 11/12ths of bytes automatically without managing 12 separate tables.
+  </div>
+  <div class="pat-bad">
+    <div class="pat-kicker">✕ Anti-Pattern to Avoid 2</div>
+    <b>Spawning Separate Unpartitioned Tables per Month</b><br>
+    Creating <code>january_trips</code>, <code>february_trips</code>, etc. fragments governance, complicates cross-month reporting, and misses partition pruning on the base table.
+  </div>
+  <div class="pat-good">
+    <div class="pat-kicker">✓ Production Design Pattern 3</div>
+    <b>Idempotent Batch Ingestion &amp; Projected Columns</b><br>
+    Stage incoming GCS batches by partition or batch ID, declare write disposition explicitly, and project only needed columns (<code>SELECT pickup_datetime, fare_amount</code>) instead of <code>SELECT *</code>.
+  </div>
+  <div class="pat-bad">
+    <div class="pat-kicker">✕ Anti-Pattern to Avoid 3</div>
+    <b>Blindly Retrying <code>WRITE_APPEND</code> + Running <code>SELECT *</code></b><br>
+    Re-running an unguarded append duplicates 10,006 rows silently, and running <code>SELECT *</code> on wide columnar tables scans every column (use the free <b>Preview</b> tab for inspection).
+  </div>
+</div>
+
+<h2>Verified Scorecard &amp; Troubleshooting Reference</h2>
+<table>
+<tr><th>Checkpoint</th><th>Verified Status</th><th>Check Runtime</th><th>Points</th></tr>
+<tr><td>Task 1 — Create <code>nyctaxi</code> dataset</td><td>Assessment completed!</td><td>0.977470858 s</td><td>10 / 10</td></tr>
+<tr><td>Task 2 — Ingest local CSV (<code>10,018 rows</code>)</td><td>Assessment completed!</td><td>2.814825128 s</td><td>10 / 10</td></tr>
+<tr><td>Task 3 — Append GCS CSV (<code>20,024 rows</code>)</td><td>Assessment completed!</td><td>1.654004298 s</td><td>10 / 10</td></tr>
+<tr><td>Task 4 — Create <code>january_trips</code> with DDL (<code>1,523 rows</code>)</td><td>Assessment completed!</td><td>1.58016247 s</td><td>10 / 10</td></tr>
+<tr><td><b>Total Verified Lab Score</b></td><td><b>All four passed</b></td><td>—</td><td><b>40 / 40</b></td></tr>
+</table>
+<img class="evidence" src="screenshots/s20-score-40-of-40.png" alt="Final score 40 out of 40">
+<p class="cap">Verified trainer assessment score chip: <b>Final score: 40 / 40</b>.</p>
+
+<table>
+<tr><th style="width:33%">Observed Symptom / Trap</th><th>Root Cause &amp; Verified Fix</th></tr>
+<tr><td>Validator stays stuck on “Type a query to get started.”</td><td><code>#standardSQL</code> and the SQL query were flattened onto line 1, turning the whole query into a comment. Keep <code>#standardSQL</code> on its own line or remove it.</td></tr>
+<tr><td><code>bq load</code> fails: no active account / <code>No credentialed accounts.</code></td><td>Observed in Cloud Shell on this tenant. Either authenticate strictly with <code>student-*@qwiklabs.net</code> or run the equivalent BigQuery Studio GCS load with <b>Append to table</b>.</td></tr>
+<tr><td>Console GCS form stays on <code>Avro</code> and hides <b>Auto detect</b></td><td>Remove the <code>gs://</code> prefix—enter <code>cloud-training/OCBL013/nyc_tlc_yellow_trips_2018_subset_2.csv</code> and leave the input so CSV validation runs.</td></tr>
+<tr><td>Task 3 GCS load fails with <code>Already Exists</code></td><td>Console defaults Write preference to <code>Write if empty</code>. Expand <b>Advanced options → Write preference → Append to table</b>.</td></tr>
+<tr><td>Bytes billed (<code>10 MB</code>) exceeds bytes processed (<code>191.86 KB</code> / <code>2.46 MB</code>)</td><td>BigQuery on-demand SQL enforces a 10 MB minimum per scanned table. Batch CSV/GCS load jobs and Table Preview remain free.</td></tr>
+<tr><td>Re-running Task 4 DDL errors with <code>Already Exists: Table january_trips</code></td><td><code>CREATE TABLE</code> is one-shot; use <code>CREATE OR REPLACE TABLE</code> when iterating on transformation DDL.</td></tr>
+</table>
+
+<p class="sub"><b>Verification scope:</b> Verified end-to-end on December 6–7, 2026 in GCP Trainer Prep lab #400 using the provisioned temporary student account (<code>student-01-1afd2a1bfb63@qwiklabs.net</code> / <code>qwiklabs-gcp-01-5cda83af8bd0</code>). All four checkpoints scored 10/10 (40/40 total). The lab environment was left running per non-destruction rules.</p>
+
+</body>
+</html>

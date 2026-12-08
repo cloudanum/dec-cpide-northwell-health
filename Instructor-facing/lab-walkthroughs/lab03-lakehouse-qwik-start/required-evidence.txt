@@ -1,0 +1,23 @@
+Instructor dry-run score: 100/100.
+Step 1 activity check:
+Step 2 activity check:
+Step 3 activity check:
+Step 4 activity check:
+Step 5 activity check:
+row_count=58
+min_customer_id=2
+max_customer_id=59
+461 ms
+6.33 KB processed
+247 slot-ms
+Access Denied: BigQuery BigQuery
+58 rows and 10 accessible columns
+invoice_count=411
+total_value=2326.62
+729 ms
+31.03 KB processed
+691 slot-ms
+biglake-taxonomy-vx8u0
+allow_only_curriculum_roles
+Table '<PROJECT_ID>:demo_dataset.external_table' successfully updated.
+optional challenge exists in the November 12, 2026 manual.

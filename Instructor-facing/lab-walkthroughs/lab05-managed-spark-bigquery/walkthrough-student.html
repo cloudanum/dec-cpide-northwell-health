@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lab Walkthrough — Use Managed Spark to Load BigQuery</title>
+<style>
+  @page { size: letter; margin: 15mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Arial, sans-serif; color: #1f2937; font-size: 10pt; line-height: 1.43; margin: 0; }
+  h1 { font-size: 19.5pt; color: #1a73e8; margin: 0 0 2mm 0; }
+  h2 { font-size: 13.8pt; color: #174ea6; border-bottom: 2px solid #1a73e8; padding-bottom: 1mm; margin: 7mm 0 3mm 0; page-break-after: avoid; }
+  h3 { font-size: 11.3pt; color: #1a73e8; margin: 4.5mm 0 1.8mm 0; page-break-after: avoid; }
+  .sub { color: #5f6368; font-size: 9pt; margin-bottom: 3.5mm; }
+  code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.6pt; background: #f1f3f4; padding: 0 3px; border-radius: 3px; }
+  pre { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.1pt; line-height: 1.38; background: #f8f9fa; border: 1px solid #e0e0e0; border-left: 4px solid #1a73e8; border-radius: 4px; padding: 2.8mm 3.8mm; white-space: pre-wrap; overflow-wrap: anywhere; page-break-inside: avoid; }
+  img { display: block; max-width: 100%; border: 1px solid #dadce0; border-radius: 4px; margin: 2mm auto; }
+  img.screen { width: 100%; max-height: 155mm; object-fit: contain; background: #171717; }
+  img.widescreen { width: 100%; height: auto; border: 1.5px solid #cbd5e1; border-radius: 6px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); background: #ffffff; }
+  img.check { width: 100%; }
+  .cap { font-size: 8.4pt; color: #5f6368; margin: -0.8mm 0 3.5mm 0; font-style: italic; text-align: center; }
+  .figure { page-break-inside: avoid; margin: 2.5mm 0; }
+  .note { background: #e8f0fe; border-left: 4px solid #1a73e8; padding: 2.5mm 4mm; margin: 3mm 0; border-radius: 0 4px 4px 0; page-break-inside: avoid; }
+  .warn { background: #fef7e0; border-left: 4px solid #f9ab00; padding: 2.5mm 4mm; margin: 3mm 0; border-radius: 0 4px 4px 0; page-break-inside: avoid; }
+  .pitfall-inline { background: #fff5f5; border: 1px solid #fecaca; border-left: 5px solid #dc2626; padding: 2.6mm 4mm; margin: 3mm 0; border-radius: 0 5px 5px 0; page-break-inside: avoid; }
+  .pitfall-inline b { color: #991b1b; }
+  .result { background: #e6f4ea; border-left: 4px solid #188038; padding: 2.5mm 4mm; margin: 3mm 0; border-radius: 0 4px 4px 0; page-break-inside: avoid; }
+  .arch-card { background: #f8fafc; border: 1.5px solid #bfdbfe; border-radius: 8px; padding: 3.5mm 4mm; margin: 3.5mm 0; page-break-inside: avoid; }
+  .arch-title { font-size: 9.2pt; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #1d4ed8; margin-bottom: 2mm; }
+  .pitfall-panel { background: linear-gradient(180deg, #fffbeb 0%, #fef2f2 100%); border: 2px solid #f59e0b; border-left: 6px solid #dc2626; border-radius: 8px; padding: 3.5mm 4.5mm; margin: 4mm 0; page-break-inside: avoid; }
+  .pitfall-header { font-size: 12pt; font-weight: 800; color: #991b1b; margin: 0 0 2mm 0; display: flex; align-items: center; gap: 2mm; }
+  .pitfall-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2.6mm; margin-top: 2mm; }
+  .pitfall-box { background: #ffffff; border: 1px solid #fed7aa; border-left: 4px solid #ea580c; border-radius: 5px; padding: 2.2mm 3mm; font-size: 8.8pt; line-height: 1.36; page-break-inside: avoid; }
+  .pitfall-box .pf-badge { display: inline-block; background: #fee2e2; color: #991b1b; font-weight: 800; font-size: 7.5pt; padding: 0.4mm 1.8mm; border-radius: 3px; letter-spacing: 0.4px; margin-bottom: 1mm; }
+  .pitfall-box .pf-title { font-weight: 700; color: #111827; display: block; margin-bottom: 0.8mm; font-size: 9.2pt; }
+  .pattern-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin: 3mm 0; }
+  .pat-good { background: #f0fdf4; border: 1.5px solid #86efac; border-left: 5px solid #16a34a; border-radius: 6px; padding: 2.8mm 3.5mm; page-break-inside: avoid; font-size: 8.9pt; }
+  .pat-bad { background: #fef2f2; border: 1.5px solid #fca5a5; border-left: 5px solid #dc2626; border-radius: 6px; padding: 2.8mm 3.5mm; page-break-inside: avoid; font-size: 8.9pt; }
+  .pat-tag-good { font-size: 7.6pt; font-weight: 800; color: #166534; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 1mm; }
+  .pat-tag-bad { font-size: 7.6pt; font-weight: 800; color: #991b1b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 1mm; }
+  table { border-collapse: collapse; margin: 2mm 0 4mm 0; font-size: 8.8pt; width: 100%; page-break-inside: avoid; }
+  th { background: #1a73e8; color: #fff; padding: 1.5mm 2.5mm; text-align: left; }
+  td { border: 1px solid #dadce0; padding: 1.2mm 2.5mm; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8f9fa; }
+  ol, ul { margin: 1.5mm 0 3mm 0; padding-left: 6mm; }
+  li { margin-bottom: 1.1mm; }
+  .pagebreak { page-break-before: always; }
+  .small { font-size: 8.4pt; }
+  .verdict { border: 2px solid #188038; background: #f1f8f3; padding: 3.8mm; margin-top: 4.5mm; page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<h1>Lab Walkthrough: Use Managed Spark to Load BigQuery</h1>
+<p class="sub"><b>Course:</b> CPIDE — Introduction to Data Engineering on Google Cloud &nbsp;•&nbsp; <b>Customer:</b> Google / Northwell Health &nbsp;•&nbsp; <b>Instructor:</b> Imran Ahmad &nbsp;•&nbsp; <b>Delivery:</b> December 8, 2026<br><b>Lab:</b> Trainer Prep 2332 / CBL531 &nbsp;•&nbsp; <b>Level:</b> Introductory &nbsp;•&nbsp; <b>Estimated time:</b> 45 minutes &nbsp;•&nbsp; <b>Verified dry run:</b> December 6, 2026 (America/Toronto; job timestamps are UTC)</p>
+
+<div class="note"><b>How to use this guide.</b> Numbered steps follow the official lab. Blue boxes explain the architecture and current UI, green boxes contain actual results from this run, amber boxes document UI/CLI drift and recovery, and red/amber pitfall banners flag high-impact mistakes before you run commands. Replace <code>&lt;PROJECT_ID&gt;</code> with your temporary lab project and <code>&lt;REGION&gt;</code> with the region shown by your lab. This run used <code>europe-west1</code>. All GCP actions and evidence used the temporary student account and its project.</div>
+
+<div class="result"><b>Instructor verdict: fully verified.</b> All four official tasks and all four activity checks passed. The student-facing score is <b>Score: 100 / 100</b>. The Spark batch succeeded on its first submission, and BigQuery returned all 10 rows with all 7 inferred columns. <b>No optional challenge is present in this revision.</b></div>
+
+<h2>Serverless Spark ETL Pipeline Architecture</h2>
+<p>Managed Service for Apache Spark (Dataproc Serverless Batches) executes a PySpark batch job without provisioning or maintaining a persistent cluster. Internal-only Spark workers use Private Google Access on the regional <code>default</code> subnet to read <code>campaigns.avro</code> and the packaged <code>dataproc_templates_distribution.egg</code> from the primary Cloud Storage bucket, stage intermediate Parquet/Avro blocks via the Spark BigQuery connector in the dedicated <code>-bqtemp</code> bucket, commit 10 rows with 7 self-describing Avro fields into <code>loadavro.campaigns</code>, and immediately release all executor VMs upon completion.</p>
+
+<div class="arch-card">
+  <div class="arch-title">End-to-End Serverless Spark Ingestion Flow (Verified Run: europe-west1 &rarr; BigQuery loadavro.campaigns)</div>
+  <svg viewBox="0 0 980 285" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Serverless Spark ETL Pipeline Architecture Diagram">
+    <defs>
+      <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+      </marker>
+      <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/>
+      </marker>
+      <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+      </marker>
+    </defs>
+
+    <!-- Outer VPC Network Boundary -->
+    <rect x="10" y="10" width="960" height="265" rx="12" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6,4"/>
+    <text x="26" y="31" font-family="Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#334155">GOOGLE CLOUD PROJECT (qwiklabs-gcp-*)  •  REGIONAL DATA PLANE (europe-west1) &amp; BIGQUERY WAREHOUSE</text>
+
+    <!-- Node 1: VPC Subnet -->
+    <rect x="24" y="50" width="166" height="145" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+    <rect x="24" y="50" width="166" height="28" rx="8" fill="#2563eb"/>
+    <text x="107" y="68" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#ffffff">1. VPC Subnet (default)</text>
+    <text x="34" y="96" font-family="Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#1e3a8a">Region: europe-west1</text>
+    <text x="34" y="114" font-family="Arial, sans-serif" font-size="10" fill="#334155">CIDR: 10.132.0.0/20</text>
+    <rect x="34" y="125" width="146" height="24" rx="5" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2"/>
+    <text x="107" y="141" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#166534">Private Google Access: ON</text>
+    <text x="34" y="167" font-family="Arial, sans-serif" font-size="9.2" fill="#475569">No external worker IPs;</text>
+    <text x="34" y="180" font-family="Arial, sans-serif" font-size="9.2" fill="#475569">private Google API routing</text>
+
+    <!-- Node 2: GCS Primary Bucket -->
+    <rect x="218" y="50" width="180" height="145" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
+    <rect x="218" y="50" width="180" height="28" rx="8" fill="#0284c7"/>
+    <text x="308" y="68" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#ffffff">2. GCS Primary Bucket</text>
+    <text x="228" y="95" font-family="Menlo, monospace" font-size="9.5" font-weight="bold" fill="#0369a1">gs://&lt;PROJECT_ID&gt;/</text>
+    <text x="228" y="114" font-family="Arial, sans-serif" font-size="10" fill="#1e293b">• campaigns.avro (1,067 B)</text>
+    <text x="228" y="131" font-family="Arial, sans-serif" font-size="10" fill="#1e293b">• dependencies/main.py</text>
+    <text x="228" y="148" font-family="Arial, sans-serif" font-size="9.5" fill="#1e293b">• dataproc_templates_</text>
+    <text x="236" y="161" font-family="Arial, sans-serif" font-size="9.5" fill="#1e293b">distribution.egg (350 KB)</text>
+    <text x="228" y="180" font-family="Arial, sans-serif" font-size="9.2" font-weight="bold" fill="#0369a1">Location: EUROPE-WEST1</text>
+
+    <!-- Node 3: Managed Spark Serverless Batch -->
+    <rect x="426" y="44" width="200" height="157" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.2"/>
+    <rect x="426" y="44" width="200" height="30" rx="8" fill="#4f46e5"/>
+    <text x="526" y="63" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#ffffff">3. Managed Spark Batch</text>
+    <text x="437" y="92" font-family="Arial, sans-serif" font-size="10.2" font-weight="bold" fill="#312e81">Runtime 2.3.45 (Serverless)</text>
+    <text x="437" y="108" font-family="Arial, sans-serif" font-size="9.5" fill="#334155">Spark 3.5.3 • Py 3.11 • Scala 2.13</text>
+    <rect x="437" y="117" width="178" height="22" rx="4" fill="#e0e7ff" stroke="#6366f1"/>
+    <text x="526" y="132" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="bold" fill="#3730a3">Template: GCSTOBIGQUERY</text>
+    <text x="437" y="155" font-family="Arial, sans-serif" font-size="9.5" fill="#1e293b">Driver + 2 Executors (4 vCPU)</text>
+    <text x="437" y="170" font-family="Arial, sans-serif" font-size="9.5" fill="#1e293b">0.198 DCU-hr • 1m 37s runtime</text>
+    <text x="437" y="186" font-family="Arial, sans-serif" font-size="9.5" font-weight="bold" fill="#15803d">State: SUCCEEDED (RC=0)</text>
+
+    <!-- Node 4: GCS -bqtemp Bucket -->
+    <rect x="654" y="50" width="142" height="145" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+    <rect x="654" y="50" width="142" height="28" rx="8" fill="#d97706"/>
+    <text x="725" y="68" text-anchor="middle" font-family="Arial, sans-serif" font-size="10.8" font-weight="bold" fill="#ffffff">4. GCS -bqtemp</text>
+    <text x="663" y="95" font-family="Menlo, monospace" font-size="9" font-weight="bold" fill="#b45309">...-bqtemp/</text>
+    <text x="663" y="113" font-family="Arial, sans-serif" font-size="9.5" fill="#334155">Spark BQ Connector</text>
+    <text x="663" y="127" font-family="Arial, sans-serif" font-size="9.5" fill="#334155">write staging buffer</text>
+    <text x="663" y="148" font-family="Arial, sans-serif" font-size="9.2" fill="#78350f">Auto-cleaned by</text>
+    <text x="663" y="161" font-family="Menlo, monospace" font-size="8.4" fill="#78350f">IntermediateDataCleaner</text>
+    <text x="663" y="180" font-family="Arial, sans-serif" font-size="9.2" font-weight="bold" fill="#b45309">EUROPE-WEST1</text>
+
+    <!-- Node 5: BigQuery Destination -->
+    <rect x="822" y="50" width="136" height="145" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2.2"/>
+    <rect x="822" y="50" width="136" height="28" rx="8" fill="#16a34a"/>
+    <text x="890" y="68" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#ffffff">5. BigQuery Table</text>
+    <text x="831" y="95" font-family="Menlo, monospace" font-size="9.3" font-weight="bold" fill="#166534">loadavro.campaigns</text>
+    <text x="831" y="114" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#14532d">• Row count: 10</text>
+    <text x="831" y="130" font-family="Arial, sans-serif" font-size="9.6" fill="#1e293b">• 7 Avro columns</text>
+    <text x="831" y="146" font-family="Arial, sans-serif" font-size="9.6" fill="#1e293b">• Logical: 694 B</text>
+    <text x="831" y="162" font-family="Arial, sans-serif" font-size="9.6" fill="#1e293b">• Query: 164 ms</text>
+    <text x="831" y="180" font-family="Arial, sans-serif" font-size="9.2" font-weight="bold" fill="#166534">Location: US</text>
+
+    <!-- Arrows between nodes -->
+    <line x1="190" y1="122" x2="214" y2="122" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#arrowBlue)"/>
+    <line x1="398" y1="122" x2="422" y2="122" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#arrowBlue)"/>
+    <line x1="626" y1="122" x2="650" y2="122" stroke="#d97706" stroke-width="2.2" marker-end="url(#arrowAmber)"/>
+    <line x1="796" y1="122" x2="818" y2="122" stroke="#15803d" stroke-width="2.2" marker-end="url(#arrowGreen)"/>
+
+    <!-- Bottom Ephemeral Lifecycle Strip -->
+    <rect x="24" y="215" width="934" height="44" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/>
+    <text x="491" y="234" text-anchor="middle" font-family="Arial, sans-serif" font-size="10.8" font-weight="bold" fill="#065f46">6. EPHEMERAL SERVERLESS TEARDOWN: ZERO IDLE CLUSTER VMs AFTER COMPLETION</text>
+    <text x="491" y="250" text-anchor="middle" font-family="Arial, sans-serif" font-size="9.6" fill="#047857">SparkContext exits with code 0 &rarr; StandaloneSchedulerBackend shuts down all executors &rarr; Cloud Storage &amp; BigQuery persist data independently of compute</text>
+  </svg>
+</div>
+
+<div class="pitfall-panel">
+  <div class="pitfall-header">&#9888;&#65039; Critical Pitfalls to Avoid in Lab 05</div>
+  <div class="small" style="color:#7f1d1d;margin-bottom:1.5mm">Review these six failure modes before executing Task 1. Most broken Managed Spark submissions in classroom deliveries trace directly to one of these traps:</div>
+  <div class="pitfall-grid">
+    <div class="pitfall-box">
+      <span class="pf-badge">PITFALL 1 • NETWORKING</span>
+      <span class="pf-title">1. Skipping <code>Private Google Access</code> on the Regional <code>default</code> Subnet</span>
+      Serverless Spark workers run without external IPs; without <code>--enable-private-ip-google-access</code> in <code>&lt;REGION&gt;</code> (<code>europe-west1</code>), the batch hangs and fails trying to reach Cloud Storage and BigQuery APIs.
+    </div>
+    <div class="pitfall-box">
+      <span class="pf-badge">PITFALL 2 • CONNECTOR STAGING</span>
+      <span class="pf-title">2. Forgetting the Second <code>-bqtemp</code> Staging Bucket</span>
+      The Spark BigQuery connector requires a dedicated GCS staging bucket (<code>--gcs.bigquery.temp.bucket.name=&lt;PROJECT_ID&gt;-bqtemp</code>); omitting it or misspelling the bucket suffix crashes the BigQuery write stage.
+    </div>
+    <div class="pitfall-box">
+      <span class="pf-badge">PITFALL 3 • PACKAGING</span>
+      <span class="pf-title">3. Wrong Python Egg Path or Working Directory (<code>cd dataproc-templates/python</code>)</span>
+      Running <code>python3 setup.py bdist_egg</code> outside <code>dataproc-templates/python</code> or copying the wrong <code>.egg</code> filename breaks the <code>--py-files=dist/dataproc_templates_distribution.egg</code> import of <code>dataproc_templates</code>.
+    </div>
+    <div class="pitfall-box">
+      <span class="pf-badge">PITFALL 4 • CLI SYNTAX</span>
+      <span class="pf-title">4. <code>--</code> Separator Missing Before Template Arguments in <code>gcloud dataproc batches submit pyspark</code></span>
+      <code>gcloud</code> flags (<code>--region</code>, <code>--version=2.3</code>, <code>--py-files</code>) MUST come BEFORE <code>--</code>, and template arguments (<code>--template=GCSTOBIGQUERY</code>, <code>--gcs.bigquery.*</code>) MUST come AFTER <code>--</code>.
+    </div>
+    <div class="pitfall-box">
+      <span class="pf-badge">PITFALL 5 • DATA SAFETY</span>
+      <span class="pf-title">5. Overwrite Mode Hazard (<code>--gcs.bigquery.output.mode=overwrite</code>)</span>
+      The lab command uses <code>overwrite</code>, meaning re-running the template truncates existing destination data in <code>loadavro.campaigns</code>. Switch to <code>append</code> (with idempotency keys/partitions) in production incremental loads.
+    </div>
+    <div class="pitfall-box">
+      <span class="pf-badge">PITFALL 6 • DATA LOCALITY</span>
+      <span class="pf-title">6. Dataset Location (<code>US</code>) vs. Regional Spark Batch (<code>europe-west1</code>)</span>
+      <code>bq mk -d loadavro</code> creates a <code>US</code> dataset while buckets and Spark run in <code>europe-west1</code>. Cross-region staging works here for 1 KB (and is expected by the lab grader), but in production Northwell Health pipelines, always co-locate Spark, GCS, and BigQuery in the same region to avoid egress latency and cost.
+    </div>
+  </div>
+</div>
+
+<h2>Setup and account scope</h2>
+<ol>
+<li>Start the lab and wait for the temporary credentials and <b>Open Google Cloud console</b> button. Use only those temporary credentials.</li>
+<li>Open the console through the lab link. Confirm the temporary <code>student-*@qwiklabs.net</code> identity and the lab project before running commands.</li>
+<li>Accept the Workspace and Cloud console terms. Do not add recovery options, two-factor authentication, a free trial, or optional email updates.</li>
+<li>Open Cloud Shell. If a first-use dialog appears, accept the terms, choose <b>Start Cloud Shell</b>, and authorize it.</li>
+<li>Confirm identity and project:</li>
+</ol>
+<pre>gcloud auth list
+gcloud config get-value project
+gcloud config get-value compute/region</pre>
+<p>In this run the project matched the trainer status page. The zone <code>europe-west1-c</code> mapped to region <code>europe-west1</code>, which was also confirmed with:</p>
+<pre>gcloud config set compute/region europe-west1
+gcloud config set compute/zone europe-west1-c
+gcloud compute zones describe europe-west1-c --format="value(region)"</pre>
+<div class="figure"><img class="screen" src="screenshots/s01-cloud-shell-student.png" alt="Temporary student Cloud Shell with verified region"><p class="cap">Verified student shell, lab project, zone, and region before resource creation.</p></div>
+<div class="warn"><b>Account-index drift observed.</b> A standalone shell first opened with <code>authuser=0</code>, which was not the lab student. After a later browser-session interruption, the old student index also changed. Recovery was to reopen the lab's SSO console link, verify the student/project, and discover the current index rather than hard-coding it. The run used index 8 initially and index 2 after reconnecting. Trainer-context output was never used as evidence.</div>
+<div class="warn"><b>Cloud Shell credential recovery observed.</b> The Authorize dialog sometimes closed while <code>gcloud auth list</code> still showed no credentialed account. The recovery was Google Cloud SDK's no-browser OAuth flow as the same temporary student, followed by another identity/project check and a terminal scrollback clear. Never put the OAuth URL, authorization response, refresh token, or lab password in notes or screenshots.</div>
+
+<div class="pagebreak"></div>
+<h2>Task 1. Complete environment configuration tasks</h2>
+<h3>1. Enable Private Google Access</h3>
+<p>Managed Spark workers have no external IP addresses. Private Google Access lets them reach Cloud Storage and BigQuery through Google's private backbone.</p>
+<div class="pitfall-inline"><b>Pitfall Warning (Regional Subnet Scope):</b> Enabling Private Google Access is a <i>regional subnet</i> operation. Make sure <code>--region=&lt;REGION&gt;</code> matches the exact lab region (<code>europe-west1</code> in this run); enabling it in <code>us-central1</code> by mistake leaves <code>europe-west1</code> Spark workers isolated from Google APIs.</div>
+<pre>gcloud compute networks subnets update default \
+  --region=&lt;REGION&gt; \
+  --enable-private-ip-google-access</pre>
+<div class="result"><b>Actual:</b> <code>Updated [https://www.googleapis.com/compute/v1/projects/.../regions/europe-west1/subnetworks/default].</code><br><b>Expected:</b> the default regional subnet has Private Google Access enabled.<br><b>UI/output drift:</b> the official text says the command completes silently; this revision printed the <code>Updated [...]</code> resource URL.</div>
+<div class="figure"><img class="widescreen" src="screenshots/w01-vpc-subnet-private-google-access.png" alt="VPC Subnet default in europe-west1 showing Private Google Access On"><p class="cap">Console verification — VPC Network &rarr; Subnets &rarr; <code>default</code> (<code>europe-west1</code>, <code>10.132.0.0/20</code>) confirming <b>Private Google Access: On</b>.</p></div>
+
+<h3>2. Create the primary and connector-temporary buckets</h3>
+<div class="pitfall-inline"><b>Pitfall Warning (Dual Bucket Requirement):</b> Do not skip the second <code>gs://&lt;PROJECT_ID&gt;-bqtemp</code> bucket. The primary bucket holds <code>campaigns.avro</code> and staged PySpark code, whereas the Spark BigQuery connector requires <code>-bqtemp</code> (passed without the <code>gs://</code> prefix in Task 3) to buffer intermediate load files.</div>
+<pre>gcloud storage buckets create gs://&lt;PROJECT_ID&gt; \
+  --project=&lt;PROJECT_ID&gt; \
+  --location=&lt;REGION&gt;
+
+gcloud storage buckets create gs://&lt;PROJECT_ID&gt;-bqtemp \
+  --project=&lt;PROJECT_ID&gt; \
+  --location=&lt;REGION&gt;</pre>
+<div class="result"><b>Actual:</b> both commands printed <code>Creating gs://.../...</code> and completed. Verification returned <code>EUROPE-WEST1</code> for each bucket.</div>
+<div class="figure"><img class="widescreen" src="screenshots/w02-gcs-buckets-europe-west1.png" alt="Cloud Storage Buckets list showing primary and bqtemp buckets in europe-west1"><p class="cap">Console verification — Cloud Storage Buckets list showing both <code>qwiklabs-gcp-01-ebf0c42c614f</code> and <code>qwiklabs-gcp-01-ebf0c42c614f-bqtemp</code> provisioned in <code>europe-west1</code>.</p></div>
+
+<h3>3. Create the BigQuery dataset</h3>
+<pre>bq mk -d loadavro</pre>
+<div class="result"><b>Actual:</b> <code>Dataset '...:loadavro' successfully created.</code> The dataset's location is <code>US</code>, the default produced by the official command. This is not an error: the subsequent regional Spark batch and BigQuery load both succeeded.</div>
+
+<h3>4. Verify Task 1 before the activity check</h3>
+<pre>gcloud compute networks subnets describe default \
+  --region=&lt;REGION&gt; \
+  --format="value(privateIpGoogleAccess)"
+
+gcloud storage buckets describe gs://&lt;PROJECT_ID&gt; \
+  --format="value(location)"
+gcloud storage buckets describe gs://&lt;PROJECT_ID&gt;-bqtemp \
+  --format="value(location)"
+bq show --format=prettyjson loadavro</pre>
+<div class="figure"><img class="screen" src="screenshots/s02-task1-network-buckets-dataset.png" alt="Task 1 verified network buckets and dataset"><p class="cap">Task 1 CLI evidence: <code>True</code>, two <code>EUROPE-WEST1</code> buckets, and the <code>loadavro</code> dataset in <code>US</code>.</p></div>
+<div class="result"><b>Activity check 1:</b> <code>Running Step successful. Time =&gt; 1.061084846 Points =&gt; 30 Message =&gt; Assessment Completed!</code></div>
+<div class="figure"><img class="check" src="screenshots/s03-activity-1.png" alt="Activity check 1 passed for 30 points"><p class="cap">Task 1 check: 30 points.</p></div>
+
+<div class="pagebreak"></div>
+<h2>Task 2. Download lab assets</h2>
+<h3>1. Download and stage the Avro input</h3>
+<pre>cd ~
+wget https://storage.googleapis.com/cloud-training/dataengineering/lab_assets/idegc/campaigns.avro
+gcloud storage cp campaigns.avro gs://&lt;PROJECT_ID&gt;</pre>
+<div class="result"><b>Actual:</b> HTTP 200; <code>campaigns.avro</code> saved as <b>1067 bytes</b>. The upload completed as <code>Completed files 1/1 | 1.0kiB/1.0kiB</code>.<br><b>UI/output drift:</b> the manual's older <code>Operation completed over 1 objects</code> wording is now <code>Completed files 1/1</code>.</div>
+<div class="figure"><img class="widescreen" src="screenshots/w03-gcs-primary-bucket-avro.png" alt="Primary Cloud Storage bucket showing staged campaigns.avro and dependencies folder"><p class="cap">Console verification — Inside <code>gs://qwiklabs-gcp-01-ebf0c42c614f/</code> showing staged <code>campaigns.avro</code> and the <code>dependencies/</code> prefix created during Spark submission.</p></div>
+
+<h3>2. Download and unpack the templates</h3>
+<pre>wget https://storage.googleapis.com/cloud-training/dataengineering/lab_assets/idegc/dataproc-templates.zip
+unzip dataproc-templates.zip
+cd dataproc-templates/python</pre>
+<div class="result"><b>Actual:</b> the ZIP saved as <b>22,294,152 bytes</b>, extracted successfully, and the prompt changed to <code>~/dataproc-templates/python</code>.</div>
+
+<h3>3. Verify the local and staged assets</h3>
+<pre>stat -c "%n %s bytes" ~/campaigns.avro ~/dataproc-templates.zip
+gcloud storage ls --long gs://&lt;PROJECT_ID&gt;/campaigns.avro
+test -f main.py &amp;&amp; test -f setup.py &amp;&amp; echo TEMPLATE_FILES_PRESENT
+pwd</pre>
+<div class="figure"><img class="screen" src="screenshots/s04-task2-assets.png" alt="Task 2 local and Cloud Storage asset verification"><p class="cap">One staged object, exact file sizes, template entrypoints, and working directory.</p></div>
+<table>
+<tr><th>Evidence</th><th>Actual result</th></tr>
+<tr><td>Local Avro</td><td>1067 bytes</td></tr>
+<tr><td>Templates ZIP</td><td>22294152 bytes</td></tr>
+<tr><td>Cloud Storage</td><td>TOTAL: 1 objects, 1067 bytes (1.04kiB)</td></tr>
+<tr><td>Template entrypoints</td><td>TEMPLATE_FILES_PRESENT</td></tr>
+<tr><td>Working directory</td><td>/home/student_01_dc533212e42b/dataproc-templates/python</td></tr>
+</table>
+<div class="result"><b>Activity check 2:</b> <code>Running Step successful. Time =&gt; 2.485037882 Points =&gt; 20 Message =&gt; Assessment Completed!</code></div>
+<div class="figure"><img class="check" src="screenshots/s05-activity-2.png" alt="Activity check 2 passed for 20 points"><p class="cap">Task 2 check: 20 points; running total 50/100.</p></div>
+
+<div class="pagebreak"></div>
+<h2>Task 3. Configure and execute the Spark code</h2>
+<h3>1. Package the Python distribution</h3>
+<div class="pitfall-inline"><b>Pitfall Warning (Working Directory &amp; Exact Egg Output Path):</b> You must run <code>setup.py</code> from inside <code>~/dataproc-templates/python</code> and pass <code>--output=dist/dataproc_templates_distribution.egg</code> so the filename matches <code>--py-files</code> in the batch submission command.</div>
+<pre>cd ~/dataproc-templates/python
+python3 setup.py bdist_egg \
+  --output=dist/dataproc_templates_distribution.egg
+ls -lh dist/dataproc_templates_distribution.egg</pre>
+<div class="result"><b>Actual:</b> setuptools normalized <code>0.5.0-beta</code> to <code>0.5.0b0</code>, built a Python 3.12 egg locally, renamed it to <code>dataproc_templates_distribution.egg</code>, and produced a <b>342K</b> (350.1 KB decimal) file. Runtime 2.3 used Python 3.11 successfully; the pure-Python package did not need a binary rebuild.</div>
+<div class="warn"><b>Non-blocking build warnings:</b> setuptools printed its <code>setup.py install is deprecated</code> notice. This did not prevent the build or batch. Use the supplied lab command for reproducibility rather than replacing it during class.</div>
+<div class="figure"><img class="screen" src="screenshots/s06-task3-egg-built.png" alt="Egg distribution built successfully"><p class="cap">The template egg was built and renamed to the path used by submission.</p></div>
+<div class="figure"><img class="widescreen" src="screenshots/w04-gcs-staged-egg-main-py.png" alt="Staged dataproc_templates_distribution.egg and main.py in GCS dependencies folder"><p class="cap">Console verification — <code>gs://qwiklabs-gcp-01-ebf0c42c614f/dependencies/</code> holding staged <code>dataproc_templates_distribution.egg</code> (350.1 KB) and <code>main.py</code> (6.8 KB).</p></div>
+
+<h3>2. Submit the Managed Spark batch</h3>
+<p>Runtime 2.3 supplies Spark 3.5.3, Python 3.11, Scala 2.13, and the pre-installed Avro connector. The properties flag selects the matching Scala 2.13 BigQuery connector. The template overwrites <code>loadavro.campaigns</code> on repeat runs.</p>
+<div class="pitfall-inline"><b>Pitfall Warning (<code>--</code> Argument Divider &amp; Bucket Formatting):</b> Every <code>gcloud dataproc batches submit pyspark</code> flag (<code>--version=2.3</code>, <code>--region</code>, <code>--deps-bucket</code>, <code>--py-files</code>, <code>--jars</code>, <code>--properties</code>) MUST appear <b>before</b> <code>--</code>, while every template argument (<code>--template=GCSTOBIGQUERY</code>, <code>--gcs.bigquery.*</code>) MUST appear <b>after</b> <code>--</code>. Also note that <code>--gcs.bigquery.input.location</code> takes a full <code>gs://&lt;PROJECT_ID&gt;</code> URI whereas <code>--gcs.bigquery.temp.bucket.name</code> takes the bare bucket name <code>&lt;PROJECT_ID&gt;-bqtemp</code> without <code>gs://</code>.</div>
+<pre>gcloud dataproc batches submit pyspark main.py \
+  --version=2.3 \
+  --region=&lt;REGION&gt; \
+  --project=&lt;PROJECT_ID&gt; \
+  --deps-bucket=gs://&lt;PROJECT_ID&gt; \
+  --py-files=dist/dataproc_templates_distribution.egg \
+  --jars=file:///usr/lib/spark/connector/spark-avro.jar \
+  --properties=dataproc.sparkBqConnector.uri=gs://spark-lib/bigquery/spark-bigquery-with-dependencies_2.13-0.42.3.jar \
+  --labels=job_type=dataproc_template \
+  -- \
+  --template=GCSTOBIGQUERY \
+  --gcs.bigquery.input.format=avro \
+  --gcs.bigquery.input.location=gs://&lt;PROJECT_ID&gt; \
+  --gcs.bigquery.input.inferschema=true \
+  --gcs.bigquery.output.dataset=loadavro \
+  --gcs.bigquery.output.table=campaigns \
+  --gcs.bigquery.output.mode=overwrite \
+  --gcs.bigquery.temp.bucket.name=&lt;PROJECT_ID&gt;-bqtemp</pre>
+<p>For measurement only, this run wrapped the same command with epoch timestamps and printed its return code. Do not submit a second copy while the first is running.</p>
+<table>
+<tr><th>Metric</th><th>Verified result</th></tr>
+<tr><td>Batch ID</td><td><code>dbbc25ecf2f44070b27f5882d60bb886</code></td></tr>
+<tr><td>Create timestamp</td><td>2026-12-07T00:05:31.625131Z</td></tr>
+<tr><td>Running timestamp</td><td>2026-12-07T00:06:31.870788Z</td></tr>
+<tr><td>Terminal state</td><td><b>SUCCEEDED</b></td></tr>
+<tr><td>Console elapsed / DCU</td><td>1 min 37 sec &nbsp;•&nbsp; 0.198 DCU-hours &nbsp;•&nbsp; Runtime 2.3.45 (Driver + 2 Executors, 4 vCPU / 9.38 GB)</td></tr>
+<tr><td>Shell result</td><td><code>BATCH_COMMAND_RC=0 BATCH_WALL_SECONDS=112</code></td></tr>
+<tr><td>Expected duration</td><td>Official estimate 2–4 minutes; measured 112 seconds CLI wall time</td></tr>
+</table>
+<div class="figure"><img class="widescreen" src="screenshots/w05-spark-batches-succeeded.png" alt="Managed Apache Spark Batches list showing batch Succeeded on runtime 2.3.45"><p class="cap">Console verification — Managed Apache Spark &rarr; Batches list showing batch <code>dbbc25ecf2f44070b27f5882d60bb886</code> in <code>europe-west1</code> with status <b>Succeeded</b> on Runtime <code>2.3.45</code>.</p></div>
+<div class="figure"><img class="widescreen" src="screenshots/w06-spark-batch-details-args.png" alt="Spark Batch Summary showing DCU metrics, main.py, egg dependency, and GCSTOBIGQUERY arguments"><p class="cap">Spark Batch Summary (top) — Verified student creator, <code>0.198 DCU-hours</code>, <code>main.py</code>, <code>dataproc_templates_distribution.egg</code>, and full <code>--template=GCSTOBIGQUERY</code> arguments.</p></div>
+<div class="figure"><img class="widescreen" src="screenshots/w07-spark-batch-details-env-metrics.png" alt="Spark Batch Summary lower section showing executor sizing and Spark BigQuery connector URI"><p class="cap">Spark Batch Summary (executor &amp; properties) — Serverless <code>4 vCPU, 9.38 GB</code> driver/executors, Autoscaling On, <code>spark.executor.instances=2</code>, and Scala 2.13 BigQuery connector JAR.</p></div>
+<div class="figure"><img class="widescreen" src="screenshots/w08-spark-batch-logs.png" alt="Spark Batch Output logs showing -bqtemp cleanup, exitCode 0, and executor shutdown"><p class="cap">Spark Batch Output logs — Clean <code>GCSTOBIGQUERY</code> completion: <code>BigQueryWriteHelper: Cleaning temporary GCS path</code> in <code>-bqtemp</code>, <code>SparkContext is stopping with exitCode 0</code>, and <code>Shutting down all executors</code>.</p></div>
+<div class="figure"><img class="screen" src="screenshots/s07-task3-batch-succeeded.png" alt="Managed Spark batch succeeded in Cloud Shell"><p class="cap">CLI evidence: batch finished, return code 0, measured wall time 112 seconds, independent state SUCCEEDED.</p></div>
+<div class="note"><b>What happened to the temporary data?</b> The logs show the Spark BigQuery connector cleaning its temporary path under the <code>-bqtemp</code> bucket after the load. That cleanup is expected and does not delete the destination table.</div>
+<div class="warn"><b>Warnings observed:</b> container startup printed a <code>cgroup_parent is not set</code> warning, and the runtime printed a future grpc/Post-Quantum Cryptography support notice. Neither affected the result. The documented <code>FileStreamSink</code> metadata warning did not appear in the captured terminal tail.</div>
+<pre>gcloud dataproc batches describe dbbc25ecf2f44070b27f5882d60bb886 \
+  --region=&lt;REGION&gt; \
+  --format="value(state,stateMessage,createTime,stateHistory)"</pre>
+<div class="result"><b>Activity check 3:</b> <code>Running Step successful. Time =&gt; 0.894868953 Points =&gt; 30 Message =&gt; Assessment Completed!</code></div>
+<div class="figure"><img class="check" src="screenshots/s08-activity-3.png" alt="Activity check 3 passed for 30 points"><p class="cap">Task 3 check: 30 points; running total 80/100.</p></div>
+
+<div class="pagebreak"></div>
+<h2>Task 4. Confirm that the data was loaded into BigQuery</h2>
+<h3>1. Inspect the inferred schema and table details in BigQuery Studio</h3>
+<p>Avro's self-describing file header supplied all seven column names and data types directly to Spark and BigQuery (<code>--gcs.bigquery.input.inferschema=true</code>), requiring zero manual schema JSON files.</p>
+<div class="figure"><img class="widescreen" src="screenshots/w09-bigquery-campaigns-schema.png" alt="BigQuery Studio Schema tab for loadavro.campaigns showing 7 inferred columns"><p class="cap">BigQuery Studio — <code>loadavro.campaigns</code> <b>Schema</b> tab displaying all 7 inferred Avro columns (<code>created_at</code>, <code>period</code>, <code>campaign_name</code>, <code>amount</code>, <code>advertising_channel</code>, <code>bid_type</code>, <code>id</code>).</p></div>
+<div class="figure"><img class="widescreen" src="screenshots/w10-bigquery-campaigns-details.png" alt="BigQuery Studio Details tab for loadavro.campaigns showing 10 rows and 694 B"><p class="cap">BigQuery Studio — <code>loadavro.campaigns</code> <b>Details</b> tab confirming <code>Number of rows: 10</code>, <code>Total logical bytes: 694 B</code>, and <code>Data location: US</code>.</p></div>
+
+<h3>2. Query all rows and columns</h3>
+<p>The official query is below. This run added a deterministic job ID in Cloud Shell so its metrics could be retrieved unambiguously, and also ran <code>SELECT * FROM loadavro.campaigns ORDER BY id;</code> in BigQuery Studio to verify all 10 sorted rows interactively.</p>
+<pre>bq query --use_legacy_sql=false \
+  'SELECT * FROM `loadavro.campaigns`;'
+
+# Reproducibility addition used in this run:
+bq query --use_legacy_sql=false \
+  --job_id=cpide_lab05_verify_20261207 \
+  "SELECT * FROM \`loadavro.campaigns\`;"</pre>
+<div class="result"><b>Actual:</b> exactly 10 rows and 7 columns. All displayed values match the official example.</div>
+<table class="small">
+<tr><th>created_at</th><th>period</th><th>campaign_name</th><th>amount</th><th>advertising_channel</th><th>bid_type</th><th>id</th></tr>
+<tr><td>2020-09-17</td><td>90</td><td>NA - Video - Other</td><td>41</td><td>Video</td><td>CPC</td><td>81</td></tr>
+<tr><td>2021-01-19</td><td>30</td><td>NA - Video - Promo</td><td>325</td><td>Video</td><td>CPC</td><td>137</td></tr>
+<tr><td>2021-06-28</td><td>30</td><td>NA - Video - Promo</td><td>78</td><td>Video</td><td>CPC</td><td>214</td></tr>
+<tr><td>2021-03-15</td><td>30</td><td>EU - Search - Brand</td><td>465</td><td>Search</td><td>CPC</td><td>170</td></tr>
+<tr><td>2022-01-01</td><td>30</td><td>EU - Search - Brand</td><td>83</td><td>Search</td><td>CPC</td><td>276</td></tr>
+<tr><td>2020-02-18</td><td>30</td><td>EU - Search - Brand</td><td>30</td><td>Search</td><td>CPC</td><td>25</td></tr>
+<tr><td>2021-06-08</td><td>30</td><td>EU - Search - Brand</td><td>172</td><td>Search</td><td>CPC</td><td>201</td></tr>
+<tr><td>2020-11-29</td><td>60</td><td>EU - Search - Other</td><td>83</td><td>Search</td><td>CPC</td><td>115</td></tr>
+<tr><td>2021-09-11</td><td>30</td><td>EU - Search - Other</td><td>86</td><td>Search</td><td>CPC</td><td>237</td></tr>
+<tr><td>2022-02-17</td><td>30</td><td>EU - Search - Other</td><td>64</td><td>Search</td><td>CPC</td><td>296</td></tr>
+</table>
+<div class="figure"><img class="widescreen" src="screenshots/w11-bigquery-query-results.png" alt="BigQuery Studio query SELECT * FROM loadavro.campaigns ORDER BY id showing all 10 rows"><p class="cap">BigQuery Studio — Query <code>SELECT * FROM loadavro.campaigns ORDER BY id;</code> returning all 10 campaign records (`id` 25 through 296) with live <code>694 B</code> validator badge.</p></div>
+<div class="figure"><img class="widescreen" src="screenshots/w12-bigquery-query-job-info.png" alt="BigQuery Studio Job information tab showing 694 B processed and 10 MB billed"><p class="cap">BigQuery Studio — <b>Job information</b> tab confirming temporary student user, <code>Bytes processed: 694 B</code>, <code>Bytes billed: 10 MB</code>, and <code>194 ms</code> interactive execution.</p></div>
+<div class="figure"><img class="screen" src="screenshots/s09-task4-campaign-rows.png" alt="All ten campaign records in BigQuery CLI"><p class="cap">CLI output: 10 campaign records and 7 inferred columns.</p></div>
+
+<h3>3. Confirm CLI schema and explicit row count</h3>
+<pre>bq show --schema --format=prettyjson loadavro.campaigns
+bq query --use_legacy_sql=false --format=csv \
+  "SELECT COUNT(*) AS row_count FROM \`loadavro.campaigns\`;"</pre>
+<table>
+<tr><th>Field</th><th>Type</th><th>Mode</th></tr>
+<tr><td>created_at</td><td>STRING</td><td>NULLABLE</td></tr>
+<tr><td>period</td><td>INTEGER</td><td>NULLABLE</td></tr>
+<tr><td>campaign_name</td><td>STRING</td><td>NULLABLE</td></tr>
+<tr><td>amount</td><td>INTEGER</td><td>NULLABLE</td></tr>
+<tr><td>advertising_channel</td><td>STRING</td><td>NULLABLE</td></tr>
+<tr><td>bid_type</td><td>STRING</td><td>NULLABLE</td></tr>
+<tr><td>id</td><td>INTEGER</td><td>NULLABLE</td></tr>
+</table>
+<div class="result"><b>Row count: 10.</b> Avro's self-describing header supplied names and types; no manual schema file was needed.</div>
+
+<h3>4. Read the verification job metrics</h3>
+<pre>bq show -j --format=prettyjson cpide_lab05_verify_20261207</pre>
+<table>
+<tr><th>Metric</th><th>Actual</th><th>Interpretation</th></tr>
+<tr><td>Job state</td><td>DONE</td><td>Query completed successfully</td></tr>
+<tr><td>Start / end</td><td>1796602544947 / 1796602545111 ms</td><td>BigQuery job timestamps</td></tr>
+<tr><td>Duration</td><td>DURATION_MS=164</td><td>Computed as end minus start</td></tr>
+<tr><td>Processed</td><td>BYTES_PROCESSED=694</td><td>Small seven-column table scan</td></tr>
+<tr><td>Billed</td><td>BYTES_BILLED=10485760</td><td>10 MiB minimum billed</td></tr>
+<tr><td>Slot time</td><td>SLOT_MS=8</td><td>Total slot milliseconds</td></tr>
+</table>
+<div class="warn"><b>Observed CLI failure and recovery:</b> <code>bq</code> rejected gcloud-style <code>--format="value(...)"</code> with <code>FATAL Flags parsing error ... value should be one of &lt;none|json|prettyjson|csv|sparse|pretty&gt;</code>. Recovery was to use <code>--format=prettyjson</code>, save the JSON, and extract the fields with Python. The failure changed no resource.</div>
+<div class="figure"><img class="screen" src="screenshots/s10-task4-job-metrics.png" alt="BigQuery job metrics after CLI recovery"><p class="cap">The failed formatter remains visible above the successful recovery and exact job metrics.</p></div>
+<div class="result"><b>Activity check 4:</b> <code>Running Step successful. Time =&gt; 7.887444746 Points =&gt; 20 Message =&gt; Assessment Completed!</code></div>
+<div class="figure"><img class="check" src="screenshots/s11-activity-4.png" alt="Activity check 4 passed for 20 points"><p class="cap">Task 4 check: 20 points; final total 100/100.</p></div>
+
+<div class="pagebreak"></div>
+<h2>Production Design Patterns vs. Anti-Patterns</h2>
+<p>Use these architectural patterns when scaling Managed Service for Apache Spark pipelines from this 1 KB classroom Avro file to multi-terabyte clinical and healthcare analytics workloads at Northwell Health:</p>
+<div class="pattern-grid">
+  <div class="pat-good">
+    <div class="pat-tag-good">&#10003; Pattern 1: Ephemeral Serverless Spark Batches</div>
+    <b>Per-job serverless compute (Dataproc Batches):</b> Submit stateless PySpark jobs with pinned runtime versions (<code>--version=2.3</code>) and Cloud Storage dependency staging. Billing accrues only for active DCU-hours (<code>0.198 DCU-hours</code> in this lab) and drops to zero the instant <code>SparkContext</code> exits.
+  </div>
+  <div class="pat-bad">
+    <div class="pat-tag-bad">&#10005; Anti-Pattern 1: Idle 24/7 Dataproc Clusters</div>
+    <b>Long-lived clusters waiting for periodic ETL:</b> Leaving persistent Compute Engine master/worker VMs running between hourly or nightly BigQuery loads wastes vCPU/RAM budget, increases OS patching overhead, and risks configuration drift across teams.
+  </div>
+  <div class="pat-good">
+    <div class="pat-tag-good">&#10003; Pattern 2: Co-Located Regional Data Plane</div>
+    <b>Single-region alignment for GCS, Spark &amp; BigQuery:</b> Place raw Cloud Storage buckets, the <code>-bqtemp</code> staging bucket, the Managed Spark batch, and the destination BigQuery dataset in the exact same region (e.g., <code>us-east4</code>) for zero cross-region egress and minimal load latency.
+  </div>
+  <div class="pat-bad">
+    <div class="pat-tag-bad">&#10005; Anti-Pattern 2: Cross-Region Staging in Production</div>
+    <b>Regional Spark writing to default <code>US</code> BigQuery:</b> Relying on bare <code>bq mk -d</code> defaults (<code>US</code> multi-region) while Spark runs in <code>europe-west1</code> works for a checked 1 KB lab but incurs cross-region network transfer fees and governance boundary issues at scale.
+  </div>
+  <div class="pat-good">
+    <div class="pat-tag-good">&#10003; Pattern 3: Isolated <code>-bqtemp</code> Bucket + Lifecycle Rule</div>
+    <b>Dedicated connector scratch space with TTL cleanup:</b> Separate temporary Spark BigQuery connector buffers into <code>&lt;PROJECT_ID&gt;-bqtemp</code> and attach a 1-day GCS Object Lifecycle <code>Delete</code> rule so orphaned staging folders from aborted batches never accumulate cost.
+  </div>
+  <div class="pat-bad">
+    <div class="pat-tag-bad">&#10005; Anti-Pattern 3: Mixing Temp Buffers &amp; Unchecked <code>overwrite</code></div>
+    <b>Staging inside raw source buckets or blind overwrites:</b> Pointing <code>temp.bucket.name</code> at the landing bucket alongside <code>*.avro</code> wildcards or leaving <code>output.mode=overwrite</code> on historical BigQuery tables risks recursive reads and accidental production table truncation.
+  </div>
+</div>
+
+<h2>Activity score and expected-versus-actual summary</h2>
+<table>
+<tr><th>Check</th><th>Points</th><th>Check time (seconds)</th><th>Message</th></tr>
+<tr><td>Complete environment configuration tasks</td><td>30</td><td>1.061084846</td><td>Assessment Completed!</td></tr>
+<tr><td>Download lab assets</td><td>20</td><td>2.485037882</td><td>Assessment Completed!</td></tr>
+<tr><td>Configure and execute the Spark code</td><td>30</td><td>0.894868953</td><td>Assessment Completed!</td></tr>
+<tr><td>Confirm that the data is loaded into BigQuery</td><td>20</td><td>7.887444746</td><td>Assessment Completed!</td></tr>
+<tr><td><b>Total</b></td><td><b>100 / 100</b></td><td>—</td><td><b>30 + 20 + 30 + 20 = 100 / 100</b></td></tr>
+</table>
+<p>The student-facing assessment widget independently displayed <b>Score: 100 / 100</b>. Element-only check images are included above; no status-page screenshot or credential panel is part of this package.</p>
+<table>
+<tr><th>Item</th><th>Official expectation</th><th>Current run</th></tr>
+<tr><td>Subnet update</td><td>Completes silently</td><td>Printed Updated [resource URL]</td></tr>
+<tr><td>Avro upload</td><td>Operation completed over 1 objects</td><td>Completed files 1/1</td></tr>
+<tr><td>Spark batch</td><td>About 2–4 minutes; retry only on warm-up failure</td><td>112 seconds CLI wall time (1m 37s batch elapsed); first submission succeeded</td></tr>
+<tr><td>Destination</td><td>10 records, 7 inferred columns</td><td>10 records, 7 columns; values matched</td></tr>
+<tr><td>Optional challenge</td><td>None listed in this revision</td><td>Not applicable; every listed task was run</td></tr>
+</table>
+
+<h2>Troubleshooting and teaching pitfalls</h2>
+<table>
+<tr><th style="width:32%">Symptom</th><th>Verified recovery or teaching point</th></tr>
+<tr><td>Cloud Shell shows a personal/trainer identity</td><td>Do not run the lab there. Reopen the lab's console SSO link, confirm the temporary student and project, and use the current account context. Account indices can change.</td></tr>
+<tr><td><code>gcloud</code> says no active account after Authorize</td><td>Reauthorize once. If credentials are still absent, complete the SDK no-browser OAuth flow as the same temporary student. Never capture OAuth responses or tokens.</td></tr>
+<tr><td>Project is correct but files are missing</td><td>A matching <code>--project</code> does not prove the shell identity or home directory. Check the prompt, <code>gcloud auth list</code>, and <code>pwd</code> before assuming data loss.</td></tr>
+<tr><td>Subnet command prints Updated</td><td>Current expected behavior, despite the manual's “silent” wording. Verify <code>privateIpGoogleAccess=True</code>.</td></tr>
+<tr><td>Batch hangs trying to reach GCS/BigQuery</td><td>Confirm Private Google Access is enabled on the <code>default</code> subnet in the exact lab region (<code>europe-west1</code>), not a different region.</td></tr>
+<tr><td>Dataset is US while buckets are EUROPE-WEST1</td><td>This is what the official <code>bq mk -d loadavro</code> produced. The batch succeeded. Do not silently relocate resources during a checked lab; co-locate in production.</td></tr>
+<tr><td>Upload wording differs</td><td><code>Completed files 1/1</code> is the current equivalent of the manual's older operation message. Confirm object size with <code>gcloud storage ls --long</code>.</td></tr>
+<tr><td>Setuptools deprecation or Python version notices</td><td>The supplied build completed and the pure-Python egg ran on runtime 2.3. Check the egg exists; do not mistake informational warnings for failure.</td></tr>
+<tr><td><code>gcloud dataproc batches submit</code> rejects <code>--template</code></td><td>Ensure the standalone <code>--</code> argument separator sits between <code>gcloud</code> flags (like <code>--labels</code>) and template arguments (<code>--template=GCSTOBIGQUERY</code>).</td></tr>
+<tr><td>Batch seems slow immediately after submission</td><td>Record the batch ID and wait for a terminal state. This run took 112 seconds. Do not resubmit unless the original fails.</td></tr>
+<tr><td><code>cgroup_parent</code> or PQC warning</td><td>Observed as non-blocking runtime notices. Use batch state and return code, not warning presence alone, to decide success.</td></tr>
+<tr><td>Temporary path disappears</td><td>The connector cleaned its <code>-bqtemp</code> staging path after the load. This is expected; verify <code>loadavro.campaigns</code> instead.</td></tr>
+<tr><td><code>bq --format="value(...)"</code> fails</td><td><code>bq</code> supports none/json/prettyjson/csv/sparse/pretty, not gcloud's value projection. Parse prettyjson for exact metrics.</td></tr>
+<tr><td>RequestsDependencyWarning from bq</td><td>The bundled requests library printed a urllib3/chardet compatibility warning, but dataset, query, schema, and job commands succeeded.</td></tr>
+<tr><td>Trainer lease update returns 422</td><td>Instructor-only: verify <code>Duration (sec)</code> instead of retrying blindly. This instance showed exactly <b>259200 seconds = 4320 minutes</b> and remained RUNNING.</td></tr>
+</table>
+
+<div class="verdict"><b>Final verification statement</b><br>
+Verified end-to-end against Trainer Prep lab 2332 for the December 8, 2026 Google/Northwell Health delivery. Classroom 27866 was not altered, and Google Skills classroom 38844 was not accessed or altered. The per-instance lease is 4320 minutes, and the lab remains running for practice. Every official task, result, metric, and activity check in this guide came from the current temporary-student run. No separate optional challenge exists in the extracted official instructions. The accompanying video is captioned and intentionally silent.</div>
+<p class="sub" style="margin-top:5mm">Files: <a href="official-instructions.md">official-instructions.md</a> &nbsp;•&nbsp; <a href="lab05-walkthrough-enhanced.mp4">lab05-walkthrough-enhanced.mp4</a> &nbsp;•&nbsp; <a href="video-manifest.json">video-manifest.json</a>. Reusable commands use placeholders; screenshots retain the temporary project/account as evidence and contain no passwords, private keys, OAuth responses, or SSO tokens.</p>
+
+</body>
+</html>

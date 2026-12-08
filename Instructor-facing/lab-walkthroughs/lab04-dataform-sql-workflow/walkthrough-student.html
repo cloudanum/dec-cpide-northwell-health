@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 04 Walkthrough — Create and execute a SQL workflow in Dataform</title>
+<style>
+  @page { size: letter; margin: 15mm 14mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    color: #1e293b;
+    font-size: 10pt;
+    line-height: 1.46;
+    margin: 0;
+    background: #ffffff;
+  }
+  .hero-banner {
+    background: linear-gradient(135deg, #0d1629 0%, #172b4d 65%, #1e3a8a 100%);
+    color: #f8fafc;
+    border-radius: 8px;
+    padding: 6mm 7mm;
+    margin-bottom: 4mm;
+    border-top: 4px solid #38bdf8;
+    page-break-inside: avoid;
+  }
+  .hero-kicker {
+    font-size: 8.5pt;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #7dd3fc;
+    margin-bottom: 1.5mm;
+  }
+  h1 {
+    font-size: 18pt;
+    color: #ffffff;
+    margin: 0 0 2mm 0;
+    line-height: 1.2;
+  }
+  .hero-meta {
+    color: #cbd5e1;
+    font-size: 9pt;
+    margin: 0;
+  }
+  .hero-pills {
+    margin-top: 3mm;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2mm;
+  }
+  .hero-pill {
+    display: inline-block;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(125, 211, 252, 0.45);
+    color: #e0f2fe;
+    font-size: 8.5pt;
+    font-weight: 700;
+    padding: 1mm 2.8mm;
+    border-radius: 999px;
+  }
+  .hero-pill.green {
+    background: rgba(34, 197, 94, 0.2);
+    border-color: rgba(134, 239, 172, 0.55);
+    color: #bbf7d0;
+  }
+  h2 {
+    font-size: 13pt;
+    color: #0f172a;
+    border-bottom: 2px solid #1a73e8;
+    padding-bottom: 1mm;
+    margin: 6.5mm 0 2.8mm 0;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 10.8pt;
+    color: #1d4ed8;
+    margin: 4mm 0 1.8mm 0;
+    page-break-after: avoid;
+  }
+  .sub { color: #475569; font-size: 9pt; margin-bottom: 3mm; }
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 8.8pt;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 0.2mm 1.2mm;
+    border-radius: 3px;
+    border: 1px solid #e2e8f0;
+  }
+  pre {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 8.6pt;
+    background: #0f172a;
+    color: #f8fafc;
+    border: 1px solid #334155;
+    border-left: 4px solid #38bdf8;
+    border-radius: 5px;
+    padding: 3mm 4mm;
+    white-space: pre-wrap;
+    page-break-inside: avoid;
+    margin: 2mm 0 3mm 0;
+  }
+  img {
+    width: 100%;
+    max-width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    margin: 2mm 0 1mm 0;
+    page-break-inside: avoid;
+    display: block;
+  }
+  img.checkpoint-img {
+    width: auto;
+    max-width: 78%;
+    max-height: 36mm;
+  }
+  .cap {
+    font-size: 8.5pt;
+    color: #475569;
+    margin: 0 0 3.5mm 0;
+    font-style: italic;
+    page-break-before: avoid;
+  }
+  .note {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-left: 4px solid #1d4ed8;
+    padding: 2.5mm 3.8mm;
+    margin: 2.5mm 0;
+    border-radius: 0 5px 5px 0;
+    page-break-inside: avoid;
+  }
+  .warn {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-left: 4px solid #d97706;
+    padding: 2.5mm 3.8mm;
+    margin: 2.5mm 0;
+    border-radius: 0 5px 5px 0;
+    page-break-inside: avoid;
+  }
+  .danger-callout {
+    background: linear-gradient(180deg, #fef2f2 0%, #fffbeb 100%);
+    border: 1.5px solid #f59e0b;
+    border-left: 6px solid #dc2626;
+    border-radius: 6px;
+    padding: 3.5mm 4.5mm;
+    margin: 4mm 0;
+    page-break-inside: avoid;
+  }
+  .danger-header {
+    font-size: 11.5pt;
+    font-weight: 800;
+    color: #991b1b;
+    margin: 0 0 2mm 0;
+    letter-spacing: 0.2px;
+  }
+  .pitfall-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.8mm;
+    margin-top: 2mm;
+  }
+  .pitfall-box {
+    background: #ffffff;
+    border: 1px solid #fcd34d;
+    border-left: 4px solid #dc2626;
+    border-radius: 5px;
+    padding: 2.4mm 3mm;
+    font-size: 9pt;
+    page-break-inside: avoid;
+  }
+  .pitfall-box b.pf-title {
+    display: block;
+    color: #991b1b;
+    font-size: 9.3pt;
+    margin-bottom: 0.8mm;
+  }
+  .result {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-left: 4px solid #15803d;
+    padding: 2.5mm 3.8mm;
+    margin: 2.5mm 0;
+    border-radius: 0 5px 5px 0;
+    page-break-inside: avoid;
+  }
+  .arch-card {
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 3mm 4mm;
+    margin: 3mm 0 4mm 0;
+    page-break-inside: avoid;
+  }
+  .arch-title {
+    font-size: 9pt;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: #1e3a8a;
+    margin-bottom: 2mm;
+  }
+  table {
+    border-collapse: collapse;
+    margin: 2mm 0 3.5mm 0;
+    font-size: 9pt;
+    page-break-inside: avoid;
+    width: 100%;
+  }
+  th {
+    background: #1e3a8a;
+    color: #ffffff;
+    padding: 1.6mm 3mm;
+    text-align: left;
+    font-weight: 700;
+  }
+  td {
+    border: 1px solid #cbd5e1;
+    padding: 1.4mm 3mm;
+    vertical-align: top;
+  }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .pattern-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3mm;
+    margin: 2.5mm 0 4mm 0;
+    page-break-inside: avoid;
+  }
+  .pat-good {
+    background: #f0fdf4;
+    border: 1.5px solid #86efac;
+    border-top: 4px solid #16a34a;
+    border-radius: 5px;
+    padding: 3mm 3.5mm;
+    font-size: 9.1pt;
+  }
+  .pat-bad {
+    background: #fef2f2;
+    border: 1.5px solid #fca5a5;
+    border-top: 4px solid #dc2626;
+    border-radius: 5px;
+    padding: 3mm 3.5mm;
+    font-size: 9.1pt;
+  }
+  .pat-tag {
+    font-size: 8pt;
+    font-weight: 800;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    margin-bottom: 1mm;
+  }
+  .pat-good .pat-tag { color: #15803d; }
+  .pat-bad .pat-tag { color: #b91c1c; }
+  .step { margin: 1.6mm 0; }
+  .kpi {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+    border-radius: 4px;
+    padding: 0.5mm 2.5mm;
+    font-size: 8.8pt;
+    font-weight: 700;
+    margin: 1mm 1.8mm 0.5mm 0;
+  }
+  ol, ul { margin: 1.5mm 0 2.8mm 0; padding-left: 5.5mm; }
+  li { margin-bottom: 1.1mm; }
+  .pagebreak { page-break-before: always; }
+  table.long { page-break-inside: auto; }
+  table.long tr { page-break-inside: avoid; }
+  table.long thead { display: table-header-group; }
+  a { color: #1d4ed8; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<div class="hero-banner">
+  <div class="hero-kicker">CPIDE Module 4 · Declarative ELT &amp; SQL Orchestration in BigQuery</div>
+  <h1>Lab 04 Walkthrough: Create and execute a SQL workflow in Dataform</h1>
+  <p class="hero-meta">
+    <b>Course:</b> Introduction to Data Engineering on Google Cloud &nbsp;•&nbsp;
+    <b>Customer Delivery:</b> Google × Northwell Health (December 8, 2026) &nbsp;•&nbsp;
+    <b>Instructor:</b> Imran Ahmad
+  </p>
+  <div class="hero-pills">
+    <span class="hero-pill">Google Lab #2269</span>
+    <span class="hero-pill">Level: Introductory · 60 min</span>
+    <span class="hero-pill">Region: us-east4 (from us-east4-c)</span>
+    <span class="hero-pill green">Verified Score: 80/80 (4/4 Checkpoints)</span>
+    <span class="hero-pill green">Workflow Runtime: 9 seconds</span>
+  </div>
+</div>
+
+<div class="note">
+  <b>How to use this verified guide.</b> Every screenshot, metric, error message, and recovery step comes from a live end-to-end execution using the temporary Qwiklabs student account (<code>student-01-30b08c88bfdf@qwiklabs.net</code>) and temporary project (<code>qwiklabs-gcp-02-6c3e1f3fdedd</code>)—never an instructor or personal project. Replace <code>&lt;PROJECT_ID&gt;</code> and <code>&lt;PROJECT_NUMBER&gt;</code> with your own lab values.
+  <b>Companion Video:</b> <a href="lab04-walkthrough-enhanced.mp4">lab04-walkthrough-enhanced.mp4</a> &nbsp;•&nbsp;
+  <b>Extracted Official Text:</b> <a href="official-instructions.md">official-instructions.md</a>.
+</div>
+
+<h2>End-to-End Dataform ELT DAG Architecture</h2>
+<p>Dataform transforms modular <code>.sqlx</code> definitions into a compiled, dependency-ordered BigQuery Directed Acyclic Graph (DAG). Instead of manually orchestrating fragile script run orders, <code>${ref("quickstart-source")}</code> instructs Dataform to resolve dataset namespaces from <code>workflow_settings.yaml</code> and materialize upstream views before downstream tables.</p>
+
+<div class="arch-card">
+  <div class="arch-title">Lab 04 Declarative SQLX Compilation &amp; Service-Account Execution Flow</div>
+  <svg viewBox="0 0 980 280" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dataform ELT DAG Architecture Diagram">
+    <defs>
+      <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+      </marker>
+      <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a"/>
+      </marker>
+      <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+      </marker>
+    </defs>
+
+    <!-- Background zones -->
+    <rect x="10" y="12" width="665" height="256" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+    <text x="24" y="34" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#1e40af">DATAFORM REPOSITORY (quickstart-repository · us-east4) &amp; WORKSPACE (quickstart-workspace)</text>
+
+    <rect x="695" y="12" width="275" height="256" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+    <text x="710" y="34" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#166534">BIGQUERY TARGET DATASET (dataform)</text>
+
+    <!-- Node 1: workflow_settings.yaml -->
+    <rect x="24" y="54" width="178" height="92" rx="8" fill="#ffffff" stroke="#3b82f6" stroke-width="2"/>
+    <text x="36" y="75" font-family="Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#0f172a">workflow_settings.yaml</text>
+    <text x="36" y="94" font-family="Menlo, monospace" font-size="9.5" fill="#334155">defaultProject: &lt;PROJECT&gt;</text>
+    <text x="36" y="110" font-family="Menlo, monospace" font-size="9.5" fill="#1d4ed8">defaultDataset: dataform</text>
+    <text x="36" y="126" font-family="Menlo, monospace" font-size="9.5" fill="#64748b">dataformCore: 3.0.52</text>
+
+    <!-- Node 2: quickstart-source.sqlx -->
+    <rect x="236" y="50" width="194" height="98" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="2"/>
+    <rect x="236" y="50" width="194" height="22" rx="6" fill="#ede9fe"/>
+    <text x="246" y="65" font-family="Menlo, monospace" font-size="10" font-weight="bold" fill="#5b21b6">quickstart-source.sqlx</text>
+    <text x="246" y="86" font-family="Menlo, monospace" font-size="9.5" fill="#0f172a">config { type: "view" }</text>
+    <text x="246" y="103" font-family="Arial, sans-serif" font-size="9.5" fill="#475569">4 UNION ALL fruit rows:</text>
+    <text x="246" y="118" font-family="Menlo, monospace" font-size="9" fill="#334155">apples:2, oranges:5,</text>
+    <text x="246" y="132" font-family="Menlo, monospace" font-size="9" fill="#334155">pears:1, bananas:0</text>
+
+    <!-- Node 3: quickstart-table.sqlx -->
+    <rect x="468" y="50" width="192" height="98" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+    <rect x="468" y="50" width="192" height="22" rx="6" fill="#dbeafe"/>
+    <text x="478" y="65" font-family="Menlo, monospace" font-size="10" font-weight="bold" fill="#1e40af">quickstart-table.sqlx</text>
+    <text x="478" y="86" font-family="Menlo, monospace" font-size="9.5" fill="#0f172a">config { type: "table" }</text>
+    <text x="478" y="103" font-family="Menlo, monospace" font-size="9" fill="#1d4ed8">FROM ${ref("quickstart-source")}</text>
+    <text x="478" y="118" font-family="Menlo, monospace" font-size="9" fill="#334155">SELECT fruit, SUM(count)</text>
+    <text x="478" y="132" font-family="Menlo, monospace" font-size="9" fill="#334155">GROUP BY 1</text>
+
+    <!-- Sample views note -->
+    <rect x="236" y="164" width="194" height="42" rx="6" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="4,3"/>
+    <text x="246" y="182" font-family="Arial, sans-serif" font-size="9.5" font-weight="bold" fill="#334155">Initialized Sample DAG:</text>
+    <text x="246" y="197" font-family="Menlo, monospace" font-size="9" fill="#475569">first_view ──▶ second_view</text>
+
+    <!-- IAM / Service Account Execution Box -->
+    <rect x="24" y="216" width="636" height="40" rx="7" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="36" y="234" font-family="Arial, sans-serif" font-size="9.8" font-weight="bold" fill="#92400e">IAM Execution Identity: service-&lt;PROJECT_NUMBER&gt;@gcp-sa-dataform.iam.gserviceaccount.com</text>
+    <text x="36" y="248" font-family="Arial, sans-serif" font-size="9" fill="#78350f">Roles: BigQuery Job User + Data Editor + Data Viewer + Service Account Token Creator ──▶ Execute with Selected Service Account</text>
+
+    <!-- BigQuery Output Nodes -->
+    <rect x="712" y="54" width="242" height="62" rx="8" fill="#ffffff" stroke="#16a34a" stroke-width="1.8"/>
+    <text x="724" y="74" font-family="Menlo, monospace" font-size="10" font-weight="bold" fill="#166534">VIEW dataform.quickstart-source</text>
+    <text x="724" y="91" font-family="Arial, sans-serif" font-size="9.5" fill="#334155"> Action 1 · Succeeded in 5s</text>
+    <text x="724" y="106" font-family="Arial, sans-serif" font-size="9" fill="#64748b">+ first_view (4s) &amp; second_view (2s)</text>
+
+    <rect x="712" y="138" width="242" height="114" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="2.2"/>
+    <rect x="712" y="138" width="242" height="22" rx="6" fill="#dcfce7"/>
+    <text x="722" y="153" font-family="Menlo, monospace" font-size="10" font-weight="bold" fill="#14532d">TABLE dataform.quickstart-table</text>
+    <text x="722" y="173" font-family="Arial, sans-serif" font-size="9.5" font-weight="bold" fill="#15803d">Materialized Table · 2s (Total DAG: 9s)</text>
+    <text x="722" y="190" font-family="Menlo, monospace" font-size="9" fill="#0f172a">apples: 2   | bananas: 0</text>
+    <text x="722" y="204" font-family="Menlo, monospace" font-size="9" fill="#0f172a">oranges: 5  | pears: 1</text>
+    <text x="722" y="224" font-family="Arial, sans-serif" font-size="9" fill="#0369a1">Verified Query: 390 ms · 65 B processed</text>
+    <text x="722" y="239" font-family="Arial, sans-serif" font-size="9" fill="#64748b">10 MB billed · 4 slot-ms · Score 80/80</text>
+
+    <!-- Edges -->
+    <line x1="202" y1="98" x2="232" y2="98" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+    <line x1="430" y1="98" x2="464" y2="98" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+    <text x="433" y="90" font-family="Menlo, monospace" font-size="8.5" font-weight="bold" fill="#1d4ed8">ref()</text>
+
+    <line x1="660" y1="84" x2="708" y2="84" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)"/>
+    <line x1="660" y1="122" x2="708" y2="175" stroke="#16a34a" stroke-width="2.2" marker-end="url(#arrow-green)"/>
+    <line x1="833" y1="116" x2="833" y2="134" stroke="#16a34a" stroke-width="2" marker-end="url(#arrow-green)"/>
+    <line x1="564" y1="216" x2="564" y2="152" stroke="#d97706" stroke-width="1.8" stroke-dasharray="4,2" marker-end="url(#arrow-amber)"/>
+  </svg>
+</div>
+
+<div class="danger-callout">
+  <div class="danger-header">⚠️ Critical Pitfalls to Avoid in Lab 04 (Read Before Starting Task 1)</div>
+  <div style="font-size:9.2pt; color:#7f1d1d; margin-bottom:2mm;">
+    Students routinely lose 15–25 minutes in Lab 2269 due to blank region placeholders, Qwiklabs OAuth restrictions, and missing token-minting IAM permissions. Keep these six verified traps front and center:
+  </div>
+  <div class="pitfall-grid">
+    <div class="pitfall-box">
+      <b class="pf-title">1. Blank Region Placeholder (<code>us-east4</code> vs <code>us-central1</code> / <code>europe-west1</code>)</b>
+      Official instructions render the Region value blank on some views. Guessing <code>us-central1</code> or <code>europe-west1</code> scores <b>0/20</b> on Checkpoint 1. Always inspect your current lab's <code>default_zone</code> (<code>us-east4-c</code> → region <code>us-east4</code>).
+    </div>
+    <div class="pitfall-box">
+      <b class="pf-title">2. End-User Credentials OAuth <code>403 Forbidden</code> Trap</b>
+      Clicking <i>Execute with user credentials</i> triggers <code>Dataform does not have the necessary permissions to run your workload using end user credentials</code> and a blocked Google OAuth consent screen (<b>403 Forbidden</b>) in Qwiklabs. Always choose <b>Execute with selected service account</b>!
+    </div>
+    <div class="pitfall-box">
+      <b class="pf-title">3. Missing <code>Service Account Token Creator</code> Role</b>
+      Granting only BigQuery roles passes Checkpoint 3, but service-account execution immediately fails in <code>&lt;1s</code>! You must also grant <b>Service Account Token Creator</b> (<code>roles/iam.serviceAccountTokenCreator</code>) to the Dataform Service Agent so it can mint execution tokens.
+    </div>
+    <div class="pitfall-box">
+      <b class="pf-title">4. Monaco Auto-Closing Brace <code>{}</code> Corruption in <code>.sqlx</code></b>
+      Pasting <code>config { type: "view" }</code> into the Monaco editor can append a stray closing <code>}</code> at the bottom of the file (or paste into a hidden editor tab), causing a <code>Compilation error</code>. Always verify the top-right green <b>Compiled</b> badge!
+    </div>
+    <div class="pitfall-box">
+      <b class="pf-title">5. Forgetting to Click <code>Initialize workspace</code> First</b>
+      Creating <code>.sqlx</code> files before clicking <b>Initialize workspace</b> leaves <code>workflow_settings.yaml</code> missing, so <code>${ref("quickstart-source")}</code> cannot resolve the target <code>dataform</code> dataset.
+    </div>
+    <div class="pitfall-box">
+      <b class="pf-title">6. Panic Over 4 Actions in <code>All actions</code></b>
+      Workspace initialization automatically generates sample <code>definitions/first_view.sqlx</code> and <code>definitions/second_view.sqlx</code>. Seeing <b>4 actions selected for execute</b> instead of 2 is 100% expected!
+    </div>
+  </div>
+</div>
+
+<div class="result">
+  <b>Verified End-to-End Dry-Run Summary: 80/80.</b> All four trainer checkpoints awarded 20/20 points (<code>Assessment Completed!</code>). After applying the documented service-account + <b>Service Account Token Creator</b> recovery, the four-action DAG succeeded in <b>9 seconds</b> and materialized <code>dataform.quickstart-table</code> with all four expected fruit rows (<code>apples</code>, <code>bananas</code>, <code>oranges</code>, <code>pears</code>).
+</div>
+
+<h2>Setup and Current Console Environment</h2>
+<ol>
+  <li>Start Lab 2269 and sign in to the Google Cloud Console inside an incognito window using your temporary <code>student-*@qwiklabs.net</code> credentials.</li>
+  <li>Confirm the top project selector shows your temporary <code>qwiklabs-gcp-*</code> project, and verify the top-right avatar matches the student account (pin <code>authuser</code> if sharing a multi-account browser).</li>
+  <li>Navigate to <b>BigQuery → Dataform</b>. Check Compute Engine metadata or lab setup details for your assigned <code>default_zone</code>: in this verified run, <code>us-east4-c</code> mapped to Dataform region <b>us-east4</b>.</li>
+</ol>
+
+<h2>Task 1. Create a Dataform Repository</h2>
+<div class="step"><b>1.</b> In <b>BigQuery → Dataform</b>, click <b>+ Create repository</b>.</div>
+<div class="step"><b>2.</b> Set <b>Repository ID</b> to <code>quickstart-repository</code>, set <b>Region</b> to your lab's assigned region (<b>us-east4</b> in this run), keep the default Dataform service account and Google-managed encryption key, and click <b>Create</b>.</div>
+<div class="step"><b>3.</b> Copy the Dataform service agent identifier displayed on the confirmation banner: <code>service-&lt;PROJECT_NUMBER&gt;@gcp-sa-dataform.iam.gserviceaccount.com</code> (in our project: <code>service-400069816052@gcp-sa-dataform.iam.gserviceaccount.com</code>). You will grant IAM roles to this principal in Task 5.</div>
+
+<img src="screenshots/s02-repository-created.png" alt="Repository created confirmation showing Dataform service account">
+<p class="cap">Repository creation banner displaying the project's Dataform service agent email (an IAM principal identifier, not a secret key).</p>
+
+<img src="screenshots/w01-dataform-repositories-us-east4.png" alt="Widescreen Dataform repositories view showing quickstart-repository in us-east4">
+<p class="cap">Verified Dataform Repositories list in <code>qwiklabs-gcp-02-6c3e1f3fdedd</code>: a single clean <code>quickstart-repository</code> provisioned in <code>us-east4</code>.</p>
+
+<div class="warn">
+  <b>Observed Pitfall #1 Recovery (Blank Region):</b> Because the official lab text rendered the Region placeholder blank, exploratory repositories in <code>europe-west1</code> and <code>us-central1</code> scored <b>0/20</b> (“Please create a dataform repository with correct name and region as instructed”). Matching <code>default_zone: us-east4-c</code> → <code>us-east4</code> and deleting the exploratory repositories immediately passed Checkpoint 1.
+</div>
+<div class="result"><b>Checkpoint 1: 20/20 — Assessment Completed!</b> (Cumulative score: 20/80)</div>
+<img class="checkpoint-img" src="screenshots/s03-checkpoint-1.png" alt="Checkpoint 1 Assessment Completed 20 points">
+
+<h2>Task 2. Create and Initialize a Development Workspace</h2>
+<ol>
+  <li>Click <code>quickstart-repository</code>, then click <b>Create development workspace</b>.</li>
+  <li>Enter Workspace ID <code>quickstart-workspace</code> and click <b>Create</b>.</li>
+  <li>Open <code>quickstart-workspace</code> and click <b>Initialize workspace</b> before creating any custom files.</li>
+</ol>
+
+<img src="screenshots/w02-workspace-initialized-files.png" alt="Initialized quickstart-workspace showing file tree and workflow_settings.yaml">
+<p class="cap">Initialized <code>quickstart-workspace</code> displaying the full starter tree (<code>definitions/first_view.sqlx</code>, <code>second_view.sqlx</code>, <code>includes/</code>, <code>.gitignore</code>, and <code>workflow_settings.yaml</code> configured with <code>defaultDataset: dataform</code>).</p>
+
+<div class="note">
+  <b>Why <code>workflow_settings.yaml</code> matters:</b> Workspace initialization writes <code>defaultProject</code>, <code>defaultDataset: dataform</code>, and <code>defaultAssertionDataset: dataform_assertions</code>. Without this file, Dataform cannot compile <code>${ref(...)}</code> expressions into fully qualified BigQuery identifiers. No Git commit is required to execute from this isolated development workspace.
+</div>
+<div class="result"><b>Checkpoint 2: 20/20 — Assessment Completed!</b> (Cumulative score: 40/80)</div>
+<img class="checkpoint-img" src="screenshots/s05-checkpoint-2.png" alt="Checkpoint 2 Assessment Completed 20 points">
+
+<div class="pagebreak"></div>
+<h2>Task 3. Define the Source View in SQLX</h2>
+<div class="step"><b>1.</b> In the left <b>Files</b> pane, hover over <code>definitions</code>, open the three-dot <b>More</b> menu, and click <b>Create file</b>.</div>
+<div class="step"><b>2.</b> Enter <code>definitions/quickstart-source.sqlx</code> and click <b>Create file</b>.</div>
+<div class="step"><b>3.</b> Click <code>quickstart-source.sqlx</code> in the file tree and enter the exact view definition below:</div>
+<pre>config {
+  type: "view"
+}
+
+SELECT
+  "apples" AS fruit,
+  2 AS count
+UNION ALL
+SELECT
+  "oranges" AS fruit,
+  5 AS count
+UNION ALL
+SELECT
+  "pears" AS fruit,
+  1 AS count
+UNION ALL
+SELECT
+  "bananas" AS fruit,
+  0 AS count</pre>
+
+<img src="screenshots/w03-sqlx-quickstart-source-compiled.png" alt="Compiled definitions/quickstart-source.sqlx in Dataform SQLX editor">
+<p class="cap"><code>definitions/quickstart-source.sqlx</code> with <code>config { type: "view" }</code>, the four <code>UNION ALL</code> fruit rows, and the green <b>Compiled</b> badge in the top-right corner.</p>
+
+<div class="warn">
+  <b>Watch Out for Pitfall #4 (Monaco Auto-Closing Brace):</b> When pasting or typing <code>config {</code> into the Cloud Console Monaco editor, Monaco frequently inserts a duplicate closing <code>}</code> at the end of the file. Always inspect the last line of the editor and confirm the top-right status pill turns green (<b>Compiled</b>) before moving to Task 4.
+</div>
+
+<h2>Task 4. Define the Dependent Table &amp; Inspect the Compiled DAG</h2>
+<div class="step"><b>1.</b> Use the <code>definitions</code> three-dot menu → <b>Create file</b> to create <code>definitions/quickstart-table.sqlx</code>.</div>
+<div class="step"><b>2.</b> Explicitly select <code>quickstart-table.sqlx</code> in the Files tree so you edit the active Monaco tab, then enter:</div>
+<pre>config {
+  type: "table"
+}
+
+SELECT
+  fruit,
+  SUM(count) as count
+FROM ${ref("quickstart-source")}
+GROUP BY 1</pre>
+
+<img src="screenshots/w04-sqlx-quickstart-table-compiled.png" alt="Compiled definitions/quickstart-table.sqlx showing ref dependency and Metadata panel">
+<p class="cap"><code>definitions/quickstart-table.sqlx</code> compiled cleanly as a <b>Table</b>; the right-hand Metadata pane confirms <code>Dependencies: dataform.quickstart-source</code>.</p>
+
+<div class="step"><b>3.</b> Switch from <b>Code</b> to the <b>Compiled graph</b> tab at the top of <code>quickstart-workspace</code> to visually verify your DAG before execution:</div>
+<img src="screenshots/w05-dataform-compiled-graph-dag.png" alt="Dataform Compiled graph showing visual dependency DAG">
+<p class="cap">Dataform's interactive <b>Compiled graph</b> confirming two parallel dependency chains: <code>quickstart-source</code> → <code>quickstart-table</code> and initialized sample <code>first_view</code> → <code>second_view</code>.</p>
+
+<div class="pagebreak"></div>
+<h2>Task 5. Grant Dataform Access to BigQuery (Plus Token Creator!)</h2>
+<ol>
+  <li>Open <b>IAM &amp; Admin → IAM</b>, retain <b>View by principals</b>, and click <b>Grant access</b>.</li>
+  <li>In <b>New principals</b>, paste your Dataform service agent email (<code>service-&lt;PROJECT_NUMBER&gt;@gcp-sa-dataform.iam.gserviceaccount.com</code>) and press <b>Enter</b> once to commit a single principal chip.</li>
+  <li>Assign the three official BigQuery roles required by Checkpoint 3: <b>BigQuery Job User</b>, <b>BigQuery Data Editor</b>, and <b>BigQuery Data Viewer</b>.</li>
+  <li><b>Proactive Recovery Role for Task 6:</b> Click <b>Add another role</b> and also grant <b>Service Account Token Creator</b> (<code>roles/iam.serviceAccountTokenCreator</code>) to the same Dataform service agent so it can mint short-lived credentials for service-account workflow runs. Click <b>Save</b>.</li>
+</ol>
+
+<img src="screenshots/w06-iam-dataform-service-agent-roles.png" alt="IAM permissions page with Include Google-provided grants showing Dataform Service Account roles">
+<p class="cap">IAM page (with <i>Include Google-provided grants</i> checked) verifying <code>service-400069816052@gcp-sa-dataform.iam.gserviceaccount.com</code> holds <code>BigQuery Data Editor</code>, <code>BigQuery Data Viewer</code>, <code>BigQuery Job User</code>, <code>Dataform Service Agent</code>, and <b><code>Service Account Token Creator</code></b>, alongside the <code>Qwiklabs User Service Account</code> (<code>BigQuery Admin</code>).</p>
+
+<div class="result"><b>Checkpoint 3: 20/20 — Assessment Completed!</b> (Cumulative score: 60/80)</div>
+<img class="checkpoint-img" src="screenshots/s09-checkpoint-3.png" alt="Checkpoint 3 Assessment Completed 20 points">
+
+<h2>Task 6. Execute the SQL Workflow &amp; Navigate the Authentication Traps</h2>
+
+<h3>Trap A: Why Official End-User Credentials Fail in Qwiklabs (<code>403 Forbidden</code>)</h3>
+<div class="warn">
+  <b>Observed Pitfall #2 (End-User OAuth Blocked):</b> The official instructions ask you to click <b>Start execution → Execute actions</b> and choose <i>Execute with user credentials of student-*@qwiklabs.net</i>. In current Qwiklabs environments, <code>OauthGrantExists</code> returns <code>false</code>, Dataform raises <code>API request error: Dataform does not have the necessary permissions to run your workload using end user credentials</code>, and opening the Google OAuth consent URL as the temporary student terminates at <b>403 Forbidden</b>.
+</div>
+<img src="screenshots/w07-pitfall-enduser-oauth-error.png" alt="Dataform API request error toast when attempting end-user credentials execution">
+<p class="cap">Observed live error toast when attempting execution with end-user credentials in the Qwiklabs tenant.</p>
+
+<h3>Trap B: What Happens If <code>Service Account Token Creator</code> Is Missing</h3>
+<div class="warn">
+  <b>Observed Pitfall #3 (Token Generation Failure):</b> Switching to <b>Execute with selected service account</b> without <b>Service Account Token Creator</b> causes the workflow to fail in <code>&lt;1s</code> before <code>quickstart-table</code> can even start. Inspecting the failed action reveals the exact root cause: <i>“service-400069816052@gcp-sa-dataform.iam.gserviceaccount.com does not have permission to generate tokens … please grant Service Account Token Creator role.”</i>
+</div>
+<img src="screenshots/w09-pitfall-missing-token-creator.png" alt="Failed workflow execution details showing missing Service Account Token Creator permission">
+<p class="cap">Live failure diagnostics from the initial 7:13 PM run prior to granting <code>Service Account Token Creator</code>.</p>
+
+<div class="pagebreak"></div>
+<h3>Verified Working Execution Path: Execute with Selected Service Account</h3>
+<ol>
+  <li>In <code>quickstart-workspace</code>, click <b>Start execution → Execute actions</b>.</li>
+  <li>Under <b>Authentication</b>, select <b>Execute with selected service account</b> and choose the project's execution service account (<b>Qwiklabs User Service Account</b> <code>&lt;PROJECT_ID&gt;@&lt;PROJECT_ID&gt;.iam.gserviceaccount.com</code> when strict act-as checks are active, or Default Dataform service account where permitted).</li>
+  <li>Under <b>Execution mode → Actions</b>, click <b>All actions</b>. Confirm <b>4 actions selected for execute</b> (<code>first_view</code>, <code>quickstart-source</code>, <code>quickstart-table</code>, <code>second_view</code>), leave interactive priority enabled, and click <b>Start execution</b>.</li>
+</ol>
+
+<img src="screenshots/w08-execute-all-actions-service-account.png" alt="Clean Execute drawer configured with Execute with selected service account and All actions">
+<p class="cap">Verified execution configuration: <b>Execute with selected service account</b> + <b>All actions</b> (all 4 compiled workspace definitions selected).</p>
+
+<h3>Inspecting the Successful Workflow Execution &amp; Compiled DDL Logs</h3>
+<div class="result">
+  <b>Workflow Execution Status: Success.</b> Overall wall-clock duration: <b>9 seconds</b>. All four actions succeeded in dependency order (parallel upstream views ran first, followed immediately by dependent views/tables).
+</div>
+<table>
+  <thead><tr><th>Compiled Action</th><th>BigQuery Target</th><th>Materialization</th><th>Duration</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td><code>quickstart-source</code></td><td><code>dataform.quickstart-source</code></td><td>View</td><td>5 seconds</td><td>Success</td></tr>
+    <tr><td><code>first_view</code> (initialized sample)</td><td><code>dataform.first_view</code></td><td>View</td><td>4 seconds</td><td>Success</td></tr>
+    <tr><td><code>second_view</code> (initialized sample)</td><td><code>dataform.second_view</code></td><td>View</td><td>2 seconds</td><td>Success</td></tr>
+    <tr><td><code>quickstart-table</code></td><td><code>dataform.quickstart-table</code></td><td>Table</td><td>2 seconds</td><td>Success</td></tr>
+  </tbody>
+</table>
+
+<img src="screenshots/w10-workflow-execution-succeeded.png" alt="Workflow execution details showing Success in 9 seconds and all 4 actions green">
+<p class="cap">Workflow execution detail page confirming <b>Success</b> in <b>9 seconds</b> with all four compiled SQL actions green.</p>
+
+<div class="step">Click <b>View details</b> next to <code>quickstart-table</code> to inspect the exact BigQuery SQL generated from <code>${ref("quickstart-source")}</code>:</div>
+<pre>CREATE OR REPLACE TABLE `&lt;PROJECT_ID&gt;.dataform.quickstart-table`
+OPTIONS()
+AS (
+  SELECT
+    fruit,
+    SUM(count) as count
+  FROM `&lt;PROJECT_ID&gt;.dataform.quickstart-source`
+  GROUP BY 1
+);</pre>
+
+<img src="screenshots/w11-workflow-table-executed-sql.png" alt="Action details for quickstart-table showing compiled CREATE OR REPLACE TABLE SQL">
+<p class="cap">Per-action execution log for <code>quickstart-table</code> showing 2-second completion, BigQuery Job ID, and Dataform's idempotent DDL wrapper.</p>
+
+<div class="result"><b>Checkpoint 4: 20/20 — Assessment Completed!</b> Final official lab score: <b>80/80</b>.</div>
+<img class="checkpoint-img" src="screenshots/s14-checkpoint-4.png" alt="Checkpoint 4 Assessment Completed 20 points">
+
+<div class="pagebreak"></div>
+<h2>Independent BigQuery Verification &amp; Job Telemetry</h2>
+<p>Always verify pipeline outputs directly in BigQuery Studio rather than trusting orchestration green checkmarks alone. Run:</p>
+<pre>SELECT fruit, count
+FROM `&lt;PROJECT_ID&gt;.dataform.quickstart-table`
+ORDER BY fruit;</pre>
+
+<div class="result">
+  <b>Verified BigQuery Output: Exact 4 Aggregated Fruit Rows.</b>
+  <table>
+    <thead><tr><th>Row</th><th>fruit</th><th>count</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>apples</td><td>2</td></tr>
+      <tr><td>2</td><td>bananas</td><td>0</td></tr>
+      <tr><td>3</td><td>oranges</td><td>5</td></tr>
+      <tr><td>4</td><td>pears</td><td>1</td></tr>
+    </tbody>
+  </table>
+  <span class="kpi">390 ms</span>
+  <span class="kpi">65 B processed</span>
+  <span class="kpi">10 MB billed</span>
+  <span class="kpi">4 slot-ms</span>
+  <span class="kpi">Location: US</span>
+</div>
+
+<img src="screenshots/w12-bigquery-query-results.png" alt="BigQuery Studio query results returning the 4 aggregated fruit rows">
+<p class="cap">BigQuery Studio verification of <code>dataform.quickstart-table</code> showing the dry-run validator (<code>65 B</code>) and all four expected rows.</p>
+
+<img src="screenshots/w13-bigquery-job-information.png" alt="BigQuery Studio Job information showing 390 ms, 65 B processed, 10 MB billed, 4 slot-ms">
+<p class="cap">BigQuery <b>Job information</b> confirming student execution identity, <code>390 ms</code> elapsed time, <code>65 B processed</code>, <code>10 MB billed</code> (BigQuery on-demand minimum), and <code>4 slot-ms</code>.</p>
+
+<h2>Production Design Patterns vs. Anti-Patterns (Healthcare ELT Context)</h2>
+<div class="pattern-grid">
+  <div class="pat-good">
+    <div class="pat-tag">✓ Production Design Pattern</div>
+    <b>Declarative <code>${ref()}</code> DAGs + Dataform Assertions + Service Accounts</b>
+    <ul>
+      <li>Use <code>${ref("bronze_adt_events")}</code> across Bronze → Silver → Gold clinical marts (e.g., Northwell Health inpatient census &amp; lab pipelines) so Dataform resolves lineage automatically and runs independent upstream views in parallel.</li>
+      <li>Attach built-in Dataform <code>assertions</code> (<code>nonNull</code>, <code>uniqueKey</code>, <code>rowConditions</code>) to halt downstream Gold table refreshes before bad data reaches executive dashboards.</li>
+      <li>Execute production release configurations exclusively via dedicated least-privilege Service Accounts orchestrated by Dataform Workflow Configurations or Cloud Composer.</li>
+    </ul>
+  </div>
+  <div class="pat-bad">
+    <div class="pat-tag">✕ Anti-Pattern to Avoid</div>
+    <b>Unversioned Scheduled Saved Queries &amp; Hardcoded Table Strings</b>
+    <ul>
+      <li>Chaining independent BigQuery Scheduled Queries by guessing wall-clock offsets (e.g., “run Silver at 02:00, run Gold at 02:15”) silently materializes stale clinical metrics whenever upstream ingestion runs late.</li>
+      <li>Hardcoding <code>`prod-proj.dataset.table`</code> inside SQL breaks dev/staging workspace isolation and hides dependencies from the Dataform Compiled Graph.</li>
+      <li>Running shared workflows with human end-user OAuth tokens breaks when staff rotate, hit OAuth scope blocks, or leave the organization.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>Troubleshooting Quick-Reference</h2>
+<table class="long">
+  <thead><tr><th style="width:31%">Observed Symptom</th><th>Root Cause &amp; Verified Resolution</th></tr></thead>
+  <tbody>
+    <tr><td>Checkpoint 1 returns 0/20 (“wrong name and region”)</td><td>Official Region text can appear blank. Derive the region from your active instance's <code>default_zone</code> (<code>us-east4-c</code> → <code>us-east4</code>) and delete duplicate test repositories.</td></tr>
+    <tr><td><code>${ref("quickstart-source")}</code> fails to resolve dataset</td><td>Workspace was not initialized. Click <b>Initialize workspace</b> first so <code>workflow_settings.yaml</code> defines <code>defaultDataset: dataform</code>.</td></tr>
+    <tr><td>Red <code>Compilation error</code> badge in SQLX editor</td><td>Monaco auto-appended an extra closing <code>}</code> or pasted into a background editor tab. Remove the stray brace and wait for the green <b>Compiled</b> badge.</td></tr>
+    <tr><td>End-user credentials fail with OAuth error / <code>403 Forbidden</code></td><td>Qwiklabs blocks third-party OAuth consent for student accounts. Switch to <b>Execute with selected service account</b>.</td></tr>
+    <tr><td>Service-account run fails in <code>&lt;1s</code> with permission denied</td><td>Grant <b>Service Account Token Creator</b> to <code>service-&lt;PROJECT_NUMBER&gt;@gcp-sa-dataform.iam.gserviceaccount.com</code> in IAM, wait ~30s, and rerun.</td></tr>
+    <tr><td>Executions list shows Status <code>Unknown</code></td><td>UI list column lag in Dataform Console. Click the execution timestamp itself to inspect authoritative per-action <b>Success</b> statuses and DDL logs.</td></tr>
+  </tbody>
+</table>
+
+<p class="sub" style="margin-top:4mm">
+  Verified end-to-end on live Qwiklabs infrastructure (Lab #2269, score <b>80/80</b>) for Google × Northwell Health CPIDE delivery. Temporary student identifiers appear strictly as verified lab telemetry; zero secrets, passwords, or tokens are included.
+</p>
+</body>
+</html>

@@ -1,0 +1,1003 @@
+{
+  "output": "lab06-walkthrough-enhanced.mp4",
+  "pdf": "lab06-walkthrough-student.pdf",
+  "lab_badge": "CPIDE LAB 06 · STREAMING DATAFLOW",
+  "score_badge": "VERIFIED: 8 / 8 TASKS",
+  "segments": [
+    {
+      "kind": "card",
+      "card_type": "architecture",
+      "kicker": "Lab 356 · Real-Time Streaming & BI Walkthrough",
+      "title": "Streaming Data Pipeline for a Real-Time Dashboard",
+      "subtitle": "End-to-end Cloud Storage → Dataflow Flex Stream → Partitioned BigQuery → Looker Studio in `us-east1`",
+      "left_kicker": "VERIFIED DRY-RUN SCOPE (DEC 2026)",
+      "bullets": [
+        "Temporary student project `qwiklabs-gcp-02-98d00f953471` (`us-east1`)",
+        "Dataflow Flex Template `stream_gcs_text_to_bigquery_flex` on `e2-medium`",
+        "`930` streamed rows (`243,933` bytes written) & `363` active `enroute` events",
+        "`My Saved Query` (`685` minute groups) powering Combo & Time-Series charts"
+      ],
+      "pitfall_callout": "Official Trainer Prep score is `N/A` (no `Run Step` buttons exposed on Lab 356); every task is verified with live GCP telemetry.",
+      "diagram_title": "END-TO-END STREAMING & REAL-TIME BI TOPOLOGY",
+      "svg": "<svg viewBox=\"0 0 880 390\" xmlns=\"http://www.w3.org/2000/svg\">\n  <defs>\n    <marker id=\"arrB\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#1d4ed8\"/>\n    </marker>\n    <marker id=\"arrG\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#15803d\"/>\n    </marker>\n  </defs>\n  <rect x=\"4\" y=\"4\" width=\"872\" height=\"382\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#cbd5e1\" stroke-width=\"2\"/>\n\n  <!-- Row 1: GCS -> Dataflow -> BigQuery -->\n  <rect x=\"24\" y=\"26\" width=\"230\" height=\"165\" rx=\"10\" fill=\"#ffffff\" stroke=\"#2563eb\" stroke-width=\"2.5\"/>\n  <rect x=\"24\" y=\"26\" width=\"230\" height=\"32\" rx=\"9\" fill=\"#1d4ed8\"/>\n  <text x=\"139\" y=\"47\" text-anchor=\"middle\" fill=\"#ffffff\" font-family=\"Arial\" font-size=\"13\" font-weight=\"bold\">1. CLOUD STORAGE (us-east1)</text>\n  <text x=\"139\" y=\"74\" text-anchor=\"middle\" fill=\"#1e3a8a\" font-family=\"Menlo, monospace\" font-size=\"11\" font-weight=\"bold\">gs://...bucket/tmp/</text>\n  <rect x=\"38\" y=\"86\" width=\"202\" height=\"28\" rx=\"5\" fill=\"#eff6ff\" stroke=\"#93c5fd\"/>\n  <text x=\"139\" y=\"104\" text-anchor=\"middle\" fill=\"#1e40af\" font-family=\"Menlo, monospace\" font-size=\"11\">rt_taxidata.csv (930 rows)</text>\n  <rect x=\"38\" y=\"120\" width=\"202\" height=\"28\" rx=\"5\" fill=\"#fef3c7\" stroke=\"#f59e0b\"/>\n  <text x=\"139\" y=\"138\" text-anchor=\"middle\" fill=\"#92400e\" font-family=\"Menlo, monospace\" font-size=\"11\">transform.js (JS UDF)</text>\n  <rect x=\"38\" y=\"154\" width=\"202\" height=\"26\" rx=\"5\" fill=\"#f1f5f9\" stroke=\"#94a3b8\"/>\n  <text x=\"139\" y=\"171\" text-anchor=\"middle\" fill=\"#0f172a\" font-family=\"Menlo, monospace\" font-size=\"11\">schema.json (9 fields)</text>\n\n  <line x1=\"254\" y1=\"108\" x2=\"298\" y2=\"108\" stroke=\"#1d4ed8\" stroke-width=\"3\" marker-end=\"url(#arrB)\"/>\n\n  <rect x=\"302\" y=\"26\" width=\"276\" height=\"165\" rx=\"10\" fill=\"#ffffff\" stroke=\"#0284c7\" stroke-width=\"2.5\"/>\n  <rect x=\"302\" y=\"26\" width=\"276\" height=\"32\" rx=\"9\" fill=\"#0369a1\"/>\n  <text x=\"440\" y=\"47\" text-anchor=\"middle\" fill=\"#ffffff\" font-family=\"Arial\" font-size=\"13\" font-weight=\"bold\">2. DATAFLOW FLEX STREAM</text>\n  <text x=\"440\" y=\"73\" text-anchor=\"middle\" fill=\"#0f172a\" font-family=\"Menlo, monospace\" font-size=\"10.5\" font-weight=\"bold\">stream_gcs_text_to_bigquery_flex</text>\n  <text x=\"440\" y=\"90\" text-anchor=\"middle\" fill=\"#475569\" font-family=\"Arial\" font-size=\"10.5\">e2-medium (1-2 workers) • Exactly-once</text>\n  <rect x=\"318\" y=\"100\" width=\"244\" height=\"26\" rx=\"5\" fill=\"#e0f2fe\" stroke=\"#38bdf8\"/>\n  <text x=\"440\" y=\"117\" text-anchor=\"middle\" fill=\"#0c4a6e\" font-family=\"Arial\" font-size=\"11\" font-weight=\"bold\">TextIO.Read → ApplyUDF (930 OK)</text>\n  <rect x=\"318\" y=\"132\" width=\"244\" height=\"26\" rx=\"5\" fill=\"#dcfce7\" stroke=\"#4ade80\"/>\n  <text x=\"440\" y=\"149\" text-anchor=\"middle\" fill=\"#14532d\" font-family=\"Arial\" font-size=\"11\" font-weight=\"bold\">InsertIntoBigQuery (243,933 B)</text>\n  <text x=\"440\" y=\"177\" text-anchor=\"middle\" fill=\"#b91c1c\" font-family=\"Arial\" font-size=\"10.5\" font-weight=\"bold\">Task 6: Stop → Cancel (0 workers)</text>\n\n  <line x1=\"578\" y1=\"108\" x2=\"622\" y2=\"108\" stroke=\"#15803d\" stroke-width=\"3\" marker-end=\"url(#arrG)\"/>\n\n  <rect x=\"626\" y=\"26\" width=\"230\" height=\"165\" rx=\"10\" fill=\"#ffffff\" stroke=\"#16a34a\" stroke-width=\"2.5\"/>\n  <rect x=\"626\" y=\"26\" width=\"230\" height=\"32\" rx=\"9\" fill=\"#15803d\"/>\n  <text x=\"741\" y=\"47\" text-anchor=\"middle\" fill=\"#ffffff\" font-family=\"Arial\" font-size=\"13\" font-weight=\"bold\">3. BIGQUERY (us-east1)</text>\n  <text x=\"741\" y=\"76\" text-anchor=\"middle\" fill=\"#14532d\" font-family=\"Menlo, monospace\" font-size=\"12.5\" font-weight=\"bold\">taxirides.realtime</text>\n  <rect x=\"642\" y=\"88\" width=\"198\" height=\"42\" rx=\"6\" fill=\"#f0fdf4\" stroke=\"#86efac\"/>\n  <text x=\"741\" y=\"106\" text-anchor=\"middle\" fill=\"#166534\" font-family=\"Arial\" font-size=\"11\" font-weight=\"bold\">Partitioned by DAY</text>\n  <text x=\"741\" y=\"122\" text-anchor=\"middle\" fill=\"#15803d\" font-family=\"Menlo, monospace\" font-size=\"10.5\">field: timestamp</text>\n  <text x=\"741\" y=\"152\" text-anchor=\"middle\" fill=\"#0f172a\" font-family=\"Arial\" font-size=\"12\" font-weight=\"bold\">930 Total • 363 Enroute</text>\n  <text x=\"741\" y=\"172\" text-anchor=\"middle\" fill=\"#475569\" font-family=\"Arial\" font-size=\"10.5\">93.37 KB logical storage</text>\n\n  <!-- Connectors Down to Row 2 -->\n  <path d=\"M 700 191 L 700 212 L 260 212 L 260 228\" fill=\"none\" stroke=\"#1d4ed8\" stroke-width=\"2.5\" marker-end=\"url(#arrB)\"/>\n  <path d=\"M 780 191 L 780 228\" fill=\"none\" stroke=\"#15803d\" stroke-width=\"2.5\" stroke-dasharray=\"5,3\" marker-end=\"url(#arrG)\"/>\n\n  <!-- Row 2: Saved Aggregation SQL -> Looker Studio Dashboards -->\n  <rect x=\"64\" y=\"232\" width=\"350\" height=\"134\" rx=\"10\" fill=\"#ffffff\" stroke=\"#7c3aed\" stroke-width=\"2.5\"/>\n  <rect x=\"64\" y=\"232\" width=\"350\" height=\"30\" rx=\"9\" fill=\"#6d28d9\"/>\n  <text x=\"239\" y=\"252\" text-anchor=\"middle\" fill=\"#ffffff\" font-family=\"Arial\" font-size=\"12.5\" font-weight=\"bold\">4. SAVED REPORTING QUERY (Task 5)</text>\n  <text x=\"239\" y=\"279\" text-anchor=\"middle\" fill=\"#4c1d95\" font-family=\"Menlo, monospace\" font-size=\"12\" font-weight=\"bold\">My Saved Query (685 minute buckets)</text>\n  <text x=\"239\" y=\"301\" text-anchor=\"middle\" fill=\"#334155\" font-family=\"Menlo, monospace\" font-size=\"10.5\">TIMESTAMP_TRUNC(timestamp, MINUTE, 'UTC')</text>\n  <text x=\"239\" y=\"322\" text-anchor=\"middle\" fill=\"#0f172a\" font-family=\"Arial\" font-size=\"11\">dashboard_sort • total_rides • total_passengers • total_revenue</text>\n  <text x=\"239\" y=\"346\" text-anchor=\"middle\" fill=\"#6d28d9\" font-family=\"Arial\" font-size=\"11\" font-weight=\"bold\">176 ms execution • 56.31 KB scanned</text>\n\n  <line x1=\"414\" y1=\"299\" x2=\"468\" y2=\"299\" stroke=\"#1d4ed8\" stroke-width=\"3\" marker-end=\"url(#arrB)\"/>\n\n  <rect x=\"472\" y=\"232\" width=\"384\" height=\"134\" rx=\"10\" fill=\"#ffffff\" stroke=\"#ea580c\" stroke-width=\"2.5\"/>\n  <rect x=\"472\" y=\"232\" width=\"384\" height=\"30\" rx=\"9\" fill=\"#c2410c\"/>\n  <text x=\"664\" y=\"252\" text-anchor=\"middle\" fill=\"#ffffff\" font-family=\"Arial\" font-size=\"12.5\" font-weight=\"bold\">5. LOOKER STUDIO DASHBOARDS (Tasks 7 &amp; 8)</text>\n  <rect x=\"488\" y=\"272\" width=\"170\" height=\"80\" rx=\"6\" fill=\"#fff7ed\" stroke=\"#fdba74\"/>\n  <text x=\"573\" y=\"291\" text-anchor=\"middle\" fill=\"#9a3412\" font-family=\"Arial\" font-size=\"11.5\" font-weight=\"bold\">Task 7: Combo Chart</text>\n  <text x=\"573\" y=\"310\" text-anchor=\"middle\" fill=\"#431407\" font-family=\"Arial\" font-size=\"10\">X: dashboard_sort (Asc)</text>\n  <text x=\"573\" y=\"327\" text-anchor=\"middle\" fill=\"#431407\" font-family=\"Arial\" font-size=\"10\">Y: rides, pax, revenue</text>\n  <text x=\"573\" y=\"343\" text-anchor=\"middle\" fill=\"#9a3412\" font-family=\"Arial\" font-size=\"9.5\" font-weight=\"bold\">Bars + Dual-Axis Lines</text>\n\n  <rect x=\"670\" y=\"272\" width=\"170\" height=\"80\" rx=\"6\" fill=\"#eff6ff\" stroke=\"#93c5fd\"/>\n  <text x=\"755\" y=\"291\" text-anchor=\"middle\" fill=\"#1e40af\" font-family=\"Arial\" font-size=\"11.5\" font-weight=\"bold\">Task 8: Time Series</text>\n  <text x=\"755\" y=\"310\" text-anchor=\"middle\" fill=\"#1e3a8a\" font-family=\"Arial\" font-size=\"10\">WHERE status = 'enroute'</text>\n  <text x=\"755\" y=\"327\" text-anchor=\"middle\" fill=\"#1e3a8a\" font-family=\"Arial\" font-size=\"10\">X: Date Hour Minute</text>\n  <text x=\"755\" y=\"343\" text-anchor=\"middle\" fill=\"#1d4ed8\" font-family=\"Arial\" font-size=\"9.5\" font-weight=\"bold\">Y: meter_reading (363)</text>\n</svg>",
+      "footer": "Lab 06 (ID 356) · CPIDE Introduction to Data Engineering on Google Cloud",
+      "duration": 8.5
+    },
+    {
+      "kind": "card",
+      "card_type": "pitfalls",
+      "kicker": "⚠️ Pre-Flight Engineering Checklist",
+      "title": "Critical Pitfalls to Avoid in Lab 06",
+      "subtitle": "Master these high-frequency Dataflow, BigQuery, and Looker Studio traps before launching your pipeline",
+      "bullets": [
+        "Pin dataset, bucket, and Dataflow job to `us-east1` and partition `taxirides.realtime` on `timestamp`",
+        "Select the `(Stream)` Flex Template on `e2-medium` (max 2 workers) and `Cancel` the job in Task 6"
+      ],
+      "pitfalls": [
+        {
+          "trap": "Region Mismatch (`US` vs `us-east1`)",
+          "impact": "Creating `taxirides` in default `US` while running Dataflow in `us-east1` breaks regional routing.",
+          "avoid": "Pin both BigQuery `taxirides` and Dataflow endpoint to `us-east1`."
+        },
+        {
+          "trap": "Forgetting `Partition by: timestamp`",
+          "impact": "Unpartitioned telemetry tables force full-table scans on every dashboard viewer refresh.",
+          "avoid": "Enable `Partition by field: timestamp` (DAY) on `taxirides.realtime`."
+        },
+        {
+          "trap": "Pasting Schema into `Table` Name",
+          "impact": "Toggling `Edit as text` leaves focus on `Table`, creating `realtimeride_id:string,...`.",
+          "avoid": "Click inside the Monaco schema box explicitly before pasting."
+        },
+        {
+          "trap": "Wrong Template (`Batch` vs `Stream`) & `gs://`",
+          "impact": "Batch template misses streaming behavior; double `gs://gs://` fails bucket validation.",
+          "avoid": "Pick `Cloud Storage Text to BigQuery (Stream)` and watch `gs://` prefixes."
+        },
+        {
+          "trap": "Worker Quota / Machine Type Trap",
+          "impact": "Default worker sizing can exceed Qwiklabs regional vCPU quota during startup.",
+          "avoid": "Set `Max workers = 2`, `Workers = 1`, and `Machine type = e2-medium`."
+        },
+        {
+          "trap": "Forgetting Task 6 (`Cancel` Job) & Date Trap",
+          "impact": "Streaming jobs burn 24/7 vCPU hours; Looker `Date` collapses sub-hour rows to 1 dot.",
+          "avoid": "Run `Stop -> Cancel` in Task 6 and set Task 8 X-axis to `Date Hour Minute`."
+        }
+      ],
+      "footer": "All 7 classroom pitfalls documented in walkthrough-student.html & PDF",
+      "duration": 9.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w01-project-overview.png",
+      "kicker": "Setup · Student Account & Project Verification",
+      "caption": "Confirm temporary project qwiklabs-gcp-02-98d00f953471 and student session before creating resources.",
+      "pitfall_banner": "Never run lab queries or Looker Studio reports in your personal u/0 browser profile - verify student authuser=5.",
+      "kpi_badges": [
+        "Project: 98d00f953471",
+        "Region: us-east1"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.105,
+            0.008,
+            0.142,
+            0.052
+          ],
+          "label": "Pinned Lab Project",
+          "color": "blue"
+        },
+        {
+          "box": [
+            0.198,
+            0.278,
+            0.335,
+            0.155
+          ],
+          "label": "Verified Student Sandbox",
+          "color": "green"
+        }
+      ],
+      "duration": 7.0
+    },
+    {
+      "kind": "card",
+      "kicker": "Task 1 of 8 · BigQuery Target Schema",
+      "title": "Create Regional Dataset & Partitioned Table",
+      "subtitle": "Provision `taxirides` and day-partitioned `taxirides.realtime` in `us-east1` to receive streaming inserts",
+      "bullets": [
+        "Create dataset `taxirides` pinned to regional location `us-east1`",
+        "Define 9 telemetry fields (`ride_id`, GPS, `timestamp`, `meter_reading`, `ride_status`, `passenger_count`)",
+        "Enable `Partition by field: timestamp` (DAY granularity) for cost-bounded real-time queries"
+      ],
+      "pitfall_callout": "In the 2026 Create Table drawer, click directly inside the `Edit as text` box before pasting so schema text never lands in `Table`!",
+      "code_title": "TASK 1 · BIGQUERY DDL / CLI EQUIVALENT",
+      "code": "bq --location=us-east1 mk taxirides\n\nbq --location=us-east1 mk \\\n  --time_partitioning_field timestamp \\\n  --schema ride_id:string,point_idx:integer,\\\nlatitude:float,longitude:float,timestamp:timestamp,\\\nmeter_reading:float,meter_increment:float,\\\nride_status:string,passenger_count:integer \\\n  -t taxirides.realtime",
+      "footer": "Task 1 · Regional alignment with Dataflow and Cloud Storage",
+      "duration": 8.0
+    },
+    {
+      "kind": "screen",
+      "filename": "s02-create-taxirides-dataset.png",
+      "kicker": "Task 1 · Regional Dataset Location",
+      "caption": "Create dataset taxirides explicitly in us-east1 (South Carolina) to match the bucket and Dataflow worker region.",
+      "pitfall_banner": "Leaving Data location on default US multi-region breaks regional Dataflow pipeline routing into taxirides.realtime.",
+      "kpi_badges": [
+        "Dataset: taxirides",
+        "Location: us-east1"
+      ],
+      "duration": 6.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w02-bq-realtime-schema.png",
+      "kicker": "Task 1 · Verified 9-Column Partitioned Schema",
+      "caption": "Verify all nine NYC taxi telemetry columns and the Partitioned table badge on taxirides.realtime.",
+      "pitfall_banner": "Always verify cursor focus inside the Monaco schema editor so ride_id:string,... is not appended to the table name.",
+      "kpi_badges": [
+        "9 Columns",
+        "Partitioned Badge"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.044,
+            0.16,
+            0.33,
+            0.105
+          ],
+          "label": "Partitioned Table Confirmed",
+          "color": "green"
+        },
+        {
+          "box": [
+            0.044,
+            0.375,
+            0.25,
+            0.4
+          ],
+          "label": "9 Telemetry Fields (timestamp = TIMESTAMP)",
+          "color": "blue"
+        }
+      ],
+      "zoom": {
+        "cx": 0.22,
+        "cy": 0.5,
+        "scale": 1.48,
+        "mode": "in"
+      },
+      "duration": 8.0
+    },
+    {
+      "kind": "screen",
+      "filename": "w03-bq-realtime-details.png",
+      "kicker": "Task 1 · Partition Field & Storage Details",
+      "caption": "Details tab confirms us-east1 data location, DAY partitioning on timestamp, and 930 loaded rows (93.37 KB).",
+      "kpi_badges": [
+        "us-east1",
+        "Partition: timestamp",
+        "930 Rows"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.048,
+            0.38,
+            0.18,
+            0.036
+          ],
+          "label": "Location: us-east1",
+          "color": "blue"
+        },
+        {
+          "box": [
+            0.048,
+            0.662,
+            0.215,
+            0.1
+          ],
+          "label": "Partitioned on field: timestamp",
+          "color": "green"
+        },
+        {
+          "box": [
+            0.048,
+            0.838,
+            0.18,
+            0.12
+          ],
+          "label": "930 Rows | 93.37 KB",
+          "color": "purple"
+        }
+      ],
+      "zoom": {
+        "cx": 0.22,
+        "cy": 0.68,
+        "scale": 1.48,
+        "mode": "in"
+      },
+      "duration": 8.0
+    },
+    {
+      "kind": "card",
+      "kicker": "Task 2 of 8 · Cloud Storage Pipeline Artifacts",
+      "title": "Stage Schema, JavaScript UDF & Source CSV",
+      "subtitle": "Copy the three required streaming inputs from `gs://cloud-training/bdml/taxisrcdata/` into your project bucket",
+      "bullets": [
+        "`schema.json` (610 B): 9-field BigQuery destination schema",
+        "`transform.js` (435 B): `transform(line)` JavaScript UDF converting CSV lines to JSON",
+        "`rt_taxidata.csv` (110.9 KB): `930` headerless NYC taxi telemetry events"
+      ],
+      "code_title": "TASK 2 · GCLOUD STORAGE STAGING COMMANDS",
+      "code": "gcloud storage cp \\\n  gs://cloud-training/bdml/taxisrcdata/schema.json \\\n  gs://<PROJECT_ID>-bucket/tmp/schema.json\n\ngcloud storage cp \\\n  gs://cloud-training/bdml/taxisrcdata/transform.js \\\n  gs://<PROJECT_ID>-bucket/tmp/transform.js\n\ngcloud storage cp \\\n  gs://cloud-training/bdml/taxisrcdata/rt_taxidata.csv \\\n  gs://<PROJECT_ID>-bucket/tmp/rt_taxidata.csv",
+      "footer": "Task 2 · Regional bucket in us-east1 (South Carolina)",
+      "duration": 7.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w04-gcs-tmp-artifacts.png",
+      "kicker": "Task 2 · Verified Artifacts in Cloud Storage",
+      "caption": "All three files staged in qwiklabs-gcp-02-98d00f953471-bucket/tmp: rt_taxidata.csv, schema.json, and transform.js.",
+      "kpi_badges": [
+        "110.9 KB CSV",
+        "610 B Schema",
+        "435 B JS UDF"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.155,
+            0.154,
+            0.315,
+            0.108
+          ],
+          "label": "Regional Bucket (us-east1)",
+          "color": "blue"
+        },
+        {
+          "box": [
+            0.346,
+            0.503,
+            0.443,
+            0.132
+          ],
+          "label": "3 Staged Streaming Artifacts in tmp/",
+          "color": "green"
+        }
+      ],
+      "zoom": {
+        "cx": 0.52,
+        "cy": 0.5,
+        "scale": 1.45,
+        "mode": "in"
+      },
+      "duration": 8.0
+    },
+    {
+      "kind": "card",
+      "kicker": "Task 3 of 8 · Streaming Dataflow Flex Template",
+      "title": "Launch `streaming-taxi-pipeline` in `us-east1`",
+      "subtitle": "Configure `Cloud Storage Text to BigQuery (Stream)` with JavaScript UDF `transform` and quota-safe `e2-medium` workers",
+      "bullets": [
+        "Select `Cloud Storage Text to BigQuery (Stream)` under *Process Data Continuously (stream)*",
+        "Map `rt_taxidata.csv`, `schema.json`, `transform.js`, and function name `transform`",
+        "Set `Number of workers = 1`, `Max workers = 2`, and machine type `e2-medium` (2 vCPU, 4 GB)"
+      ],
+      "pitfall_callout": "Do NOT pick the Batch template, and do NOT type `gs://` twice in fields that already display a fixed `gs://` prefix!",
+      "code_title": "TASK 3 · VERIFIED FLEX TEMPLATE PARAMETERS",
+      "code": "Template:  stream_gcs_text_to_bigquery_flex (Stream)\nJob Name:  streaming-taxi-pipeline\nRegion:    us-east1\nInput:     <PROJECT_ID>-bucket/tmp/rt_taxidata.csv\nSchema:    <PROJECT_ID>-bucket/tmp/schema.json\nUDF Path:  <PROJECT_ID>-bucket/tmp/transform.js\nUDF Name:  transform\nOutput:    <PROJECT_ID>:taxirides.realtime\nWorkers:   1 initial / 2 max  |  Machine: e2-medium",
+      "footer": "Task 3 · Startup from Queued to Running measured at 2 min 37 sec",
+      "duration": 8.5
+    },
+    {
+      "kind": "screen",
+      "filename": "s05-dataflow-required-parameters.png",
+      "kicker": "Task 3 · Required & UDF Parameter Mapping",
+      "caption": "Prefixed GCS inputs take <PROJECT_ID>-bucket/tmp/... without a duplicate gs://; Optional Temp Location takes full gs://...",
+      "pitfall_banner": "Entering gs:// inside an already-prefixed gs:// input triggers a bucket-name validation error.",
+      "kpi_badges": [
+        "UDF: transform",
+        "Stream Flex Template"
+      ],
+      "duration": 7.5
+    },
+    {
+      "kind": "screen",
+      "filename": "s06-dataflow-machine-type.png",
+      "kicker": "Task 3 · Worker Quota & e2-medium Selection",
+      "caption": "Uncheck Use default machine type and select General purpose -> E2 -> e2-medium with Max workers = 2.",
+      "pitfall_banner": "Always cap Max workers = 2 on e2-medium so Qwiklabs regional vCPU quotas are never exceeded.",
+      "kpi_badges": [
+        "Max Workers: 2",
+        "Machine: e2-medium"
+      ],
+      "duration": 6.5
+    },
+    {
+      "kind": "screen",
+      "filename": "s13-dataflow-live-metrics.png",
+      "kicker": "Task 3 · Live Streaming Pipeline Running",
+      "caption": "Job reaches Running in 2 min 37 sec on Apache Beam Java SDK 2.78.0 in us-east1-b with ~16s data freshness lag.",
+      "kpi_badges": [
+        "Startup: 2m 37s",
+        "Mode: Exactly Once"
+      ],
+      "duration": 7.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w06-dataflow-udf-counters.png",
+      "kicker": "Task 3 · Streaming DAG & Flex Template Labels",
+      "caption": "Widescreen Dataflow graph showing ApplyUDFTransformation -> ConvertJSONToTableRow -> InsertIntoBigQuery.",
+      "kpi_badges": [
+        "930 UDF Successes",
+        "243,933 B Written"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.303,
+            0.338,
+            0.177,
+            0.557
+          ],
+          "label": "UDF -> TableRow -> BigQuery Sink",
+          "color": "blue"
+        },
+        {
+          "box": [
+            0.722,
+            0.16,
+            0.263,
+            0.155
+          ],
+          "label": "Flex Template: stream_gcs_text_to_bigquery_flex",
+          "color": "purple"
+        },
+        {
+          "box": [
+            0.722,
+            0.882,
+            0.268,
+            0.088
+          ],
+          "label": "930 UDF OK | 243,933 Bytes Written",
+          "color": "green"
+        }
+      ],
+      "duration": 8.0
+    },
+    {
+      "kind": "screen",
+      "filename": "w06-dataflow-udf-counters.png",
+      "kicker": "Task 3 · Verified Custom Counters Zoom",
+      "caption": "Custom Counters verify udf-transform-success-count = 930 and bytes_written = 243,933 into BigQuery.",
+      "kpi_badges": [
+        "udf-success: 930",
+        "bytes_written: 243,933"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.722,
+            0.882,
+            0.268,
+            0.088
+          ],
+          "label": "Exact Match: 930 Rows Transformed",
+          "color": "green"
+        }
+      ],
+      "zoom": {
+        "cx": 0.82,
+        "cy": 0.78,
+        "scale": 1.68,
+        "mode": "in"
+      },
+      "duration": 8.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w07-dataflow-pipeline-options.png",
+      "kicker": "Task 3 · Audited Pipeline Options",
+      "caption": "Pipeline options confirm transform.js, schema.json, rt_taxidata.csv, maxNumWorkers = 2, us-east1, and e2-medium.",
+      "kpi_badges": [
+        "fn: transform",
+        "e2-medium",
+        "us-east1"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.722,
+            0.266,
+            0.268,
+            0.195
+          ],
+          "label": "Input CSV + JS UDF transform",
+          "color": "blue"
+        },
+        {
+          "box": [
+            0.722,
+            0.495,
+            0.268,
+            0.443
+          ],
+          "label": "maxNumWorkers=2 | outputTable | e2-medium",
+          "color": "green"
+        }
+      ],
+      "zoom": {
+        "cx": 0.82,
+        "cy": 0.56,
+        "scale": 1.55,
+        "mode": "in"
+      },
+      "duration": 8.0
+    },
+    {
+      "kind": "card",
+      "kicker": "Task 4 of 8 · Live Stream SQL Inspection",
+      "title": "Query Streaming Taxi Telemetry in BigQuery",
+      "subtitle": "Validate that JSON-transformed taxi GPS and meter events are immediately queryable in `taxirides.realtime`",
+      "bullets": [
+        "Run `SELECT * FROM taxirides.realtime LIMIT 10` (`93.37 KB` validated, `221 ms` runtime)",
+        "Inspect active trips with `WHERE ride_status = 'enroute'` (`363` enroute events in stream)",
+        "If 0 rows appear during worker boot, wait 1–2 minutes and re-run rather than launching duplicate jobs"
+      ],
+      "code_title": "TASK 4 · STREAMING TELEMETRY QUERIES",
+      "code": "-- Official Task 4 check (221 ms, 93.37 KB scanned)\nSELECT * FROM taxirides.realtime LIMIT 10;\n\n-- Active in-flight taxi telemetry slice\nSELECT *\nFROM taxirides.realtime\nWHERE ride_status = 'enroute'\nLIMIT 10;",
+      "footer": "Task 4 · Real-time visibility over streaming inserts",
+      "duration": 7.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w08-bq-task4-enroute-stream.png",
+      "kicker": "Task 4 · Streamed Enroute Rows in BigQuery",
+      "caption": "Widescreen BigQuery Studio results showing live enroute NYC taxi events across all nine schema columns.",
+      "kpi_badges": [
+        "221 ms",
+        "93.37 KB Scanned",
+        "10 Streamed Rows"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.056,
+            0.172,
+            0.33,
+            0.045
+          ],
+          "label": "Task 4 Streaming Filter SQL",
+          "color": "blue"
+        },
+        {
+          "box": [
+            0.043,
+            0.654,
+            0.765,
+            0.282
+          ],
+          "label": "Live NYC GPS, Timestamps & Meter Readings",
+          "color": "green"
+        }
+      ],
+      "duration": 8.0
+    },
+    {
+      "kind": "screen",
+      "filename": "w08-bq-task4-enroute-stream.png",
+      "kicker": "Task 4 · Inspecting Microsecond Telemetry Fields",
+      "caption": "Each CSV record was parsed by transform.js into typed FLOAT coordinates, UTC TIMESTAMP, and ride_status = enroute.",
+      "kpi_badges": [
+        "Status: enroute",
+        "Typed Schema"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.375,
+            0.654,
+            0.43,
+            0.282
+          ],
+          "label": "UTC Timestamps, Meter Readings & enroute Status",
+          "color": "green"
+        }
+      ],
+      "zoom": {
+        "cx": 0.5,
+        "cy": 0.72,
+        "scale": 1.55,
+        "mode": "in"
+      },
+      "duration": 7.5
+    },
+    {
+      "kind": "card",
+      "kicker": "Task 5 of 8 · Minute-Level Stream Aggregations",
+      "title": "Build & Save `My Saved Query` for Reporting",
+      "subtitle": "Bucket streaming rides with `TIMESTAMP_TRUNC` and compute ordered KPIs for Looker Studio",
+      "bullets": [
+        "Truncate event `timestamp` to `HOUR`, `MINUTE`, and `SECOND` in UTC",
+        "Compute `COUNT(DISTINCT ride_id) AS total_rides`, `SUM(meter_reading) AS total_revenue`, `SUM(passenger_count) AS total_passengers`",
+        "Generate `ROW_NUMBER() OVER() AS dashboard_sort` (`685` rows in `176 ms`) and save as `My Saved Query` in `us-east1`"
+      ],
+      "code_title": "TASK 5 · MY SAVED QUERY (REPORTING SQL)",
+      "code": "WITH streaming_data AS (\n  SELECT timestamp,\n    TIMESTAMP_TRUNC(timestamp, MINUTE, 'UTC') AS minute,\n    ride_id, meter_reading, passenger_count\n  FROM taxirides.realtime\n  ORDER BY timestamp DESC LIMIT 1000\n)\nSELECT ROW_NUMBER() OVER() AS dashboard_sort, minute,\n  COUNT(DISTINCT ride_id) AS total_rides,\n  SUM(meter_reading) AS total_revenue,\n  SUM(passenger_count) AS total_passengers\nFROM streaming_data GROUP BY minute, timestamp",
+      "footer": "Task 5 · Saved in regional code-assets location us-east1",
+      "duration": 8.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w10-bq-task5-saved-query-results.png",
+      "kicker": "Task 5 · My Saved Query & 685 Minute Groups",
+      "caption": "My Saved Query returns 685 rows in 176 ms (56.31 KB scanned) and exposes Open in -> Data Studio for Task 7.",
+      "kpi_badges": [
+        "685 Rows",
+        "176 ms",
+        "56.31 KB"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.15,
+            0.112,
+            0.786,
+            0.148
+          ],
+          "label": "My Saved Query (TIMESTAMP_TRUNC + Window Sort)",
+          "color": "blue"
+        },
+        {
+          "box": [
+            0.148,
+            0.654,
+            0.41,
+            0.282
+          ],
+          "label": "685 Minute/Timestamp Dashboard Buckets",
+          "color": "green"
+        },
+        {
+          "box": [
+            0.654,
+            0.598,
+            0.252,
+            0.272
+          ],
+          "label": "Open in -> Data Studio Handoff",
+          "color": "purple"
+        }
+      ],
+      "duration": 8.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w10-bq-task5-saved-query-results.png",
+      "kicker": "Task 5 · Minute-Level Revenue & Passenger KPIs",
+      "caption": "Inspecting dashboard_sort, minute, total_rides, total_revenue, and total_passengers across 685 groups.",
+      "kpi_badges": [
+        "My Saved Query",
+        "1 - 50 of 685"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.148,
+            0.654,
+            0.41,
+            0.282
+          ],
+          "label": "rides, revenue & passengers per group",
+          "color": "green"
+        }
+      ],
+      "zoom": {
+        "cx": 0.38,
+        "cy": 0.72,
+        "scale": 1.55,
+        "mode": "in"
+      },
+      "duration": 8.0
+    },
+    {
+      "kind": "screen",
+      "filename": "w11-bq-task5-saved-query-jobinfo.png",
+      "kicker": "Task 5 · Regional Execution & Saved Asset Verification",
+      "caption": "Job information confirms student-01-a5c5800f200d@qwiklabs.net execution in location us-east1.",
+      "kpi_badges": [
+        "Location: us-east1",
+        "Sub-200ms Latency"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.148,
+            0.687,
+            0.467,
+            0.248
+          ],
+          "label": "Student Account | Location: us-east1",
+          "color": "blue"
+        }
+      ],
+      "zoom": {
+        "cx": 0.38,
+        "cy": 0.75,
+        "scale": 1.5,
+        "mode": "in"
+      },
+      "duration": 7.5
+    },
+    {
+      "kind": "card",
+      "kicker": "Task 6 of 8 · Streaming Cost & Resource Cleanup",
+      "title": "Stop (`Cancel`) the Streaming Dataflow Pipeline",
+      "subtitle": "Release Compute Engine workers once the 930-row dataset is ingested into `taxirides.realtime`",
+      "bullets": [
+        "Open `Dataflow -> Jobs -> streaming-taxi-pipeline` and click `Stop`",
+        "Select `Cancel -> Stop job` (continuous GCS file-watch readers do not support `Drain`)",
+        "Verify `Job status: Canceled` and `Current workers: 0` (`Worker pool stopped.`)"
+      ],
+      "pitfall_callout": "Streaming Dataflow jobs NEVER stop automatically! Leaving them running in real GCP accounts burns continuous worker vCPU and disk hours 24/7.",
+      "footer": "Task 6 · All 930 rows remain persisted in BigQuery for Tasks 7 & 8",
+      "duration": 7.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w05-dataflow-job-graph.png",
+      "kicker": "Task 6 · Verified Canceled Status & Zero Workers",
+      "caption": "streaming-taxi-pipeline reaches terminal Canceled state with 0 current workers and worker pool stopped.",
+      "pitfall_banner": "Red stage badges in the DAG are expected after Cancel - check overall Job status: Canceled and Current workers: 0.",
+      "kpi_badges": [
+        "Status: Canceled",
+        "Workers: 0"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.722,
+            0.172,
+            0.263,
+            0.345
+          ],
+          "label": "Job status: Canceled | Current workers: 0",
+          "color": "green"
+        },
+        {
+          "box": [
+            0.303,
+            0.32,
+            0.247,
+            0.55
+          ],
+          "label": "Expected Stage Markers After Cancel",
+          "color": "amber"
+        }
+      ],
+      "zoom": {
+        "cx": 0.8,
+        "cy": 0.35,
+        "scale": 1.52,
+        "mode": "in"
+      },
+      "duration": 8.5
+    },
+    {
+      "kind": "card",
+      "kicker": "Task 7 of 8 · Real-Time Management Combo Chart",
+      "title": "Visualize Fleet KPIs in Looker Studio (`Data Studio`)",
+      "subtitle": "Launch Looker Studio directly from `My Saved Query` (`Open in -> Data Studio`) and build a multi-metric Combo Chart",
+      "bullets": [
+        "Insert a full-width **Combo chart** bound to `My Saved Query`",
+        "Set **Dimension (X axis)** = `dashboard_sort` to plot minute-level stream groups",
+        "Set **Metric (Y axis)** = `total_rides` (line), `total_passengers` (bars), `total_revenue` (bars)",
+        "Set **Sort** = `dashboard_sort` (**Ascending**) and click **Save and share**"
+      ],
+      "pitfall_callout": "Default tables sum `dashboard_sort` into `57,011`—always replace obsolete chips explicitly and sort `dashboard_sort` Ascending!",
+      "footer": "Task 7 · Multi-series real-time operational dashboard",
+      "duration": 8.0
+    },
+    {
+      "kind": "screen",
+      "filename": "w12-looker-task7-combo-edit.png",
+      "kicker": "Task 7 · Widescreen Real-Time Combo Chart",
+      "caption": "Full-canvas Combo Chart plotting total_rides (line), total_passengers (orange bars), and total_revenue (purple bars).",
+      "kpi_badges": [
+        "Combo Chart",
+        "3 Live Metrics"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.059,
+            0.367,
+            0.62,
+            0.598
+          ],
+          "label": "Real-Time Rides, Passengers & Revenue Combo Chart",
+          "color": "blue"
+        },
+        {
+          "box": [
+            0.743,
+            0.503,
+            0.121,
+            0.32
+          ],
+          "label": "X: dashboard_sort | Y: 3 Ordered Metrics",
+          "color": "green"
+        }
+      ],
+      "duration": 8.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w12-looker-task7-combo-edit.png",
+      "kicker": "Task 7 · Auditing Combo Chart Dimension & Metrics",
+      "caption": "Zooming into dual-axis bars and lines alongside Dimension = dashboard_sort and Metrics = rides, passengers, revenue.",
+      "kpi_badges": [
+        "total_rides",
+        "total_passengers",
+        "total_revenue"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.743,
+            0.503,
+            0.121,
+            0.32
+          ],
+          "label": "Verified Task 7 Metric Order",
+          "color": "green"
+        }
+      ],
+      "zoom": {
+        "cx": 0.56,
+        "cy": 0.58,
+        "scale": 1.42,
+        "mode": "in"
+      },
+      "duration": 8.0
+    },
+    {
+      "kind": "screen",
+      "filename": "w13-looker-task7-combo-sort.png",
+      "kicker": "Task 7 · Chronological Sort & Report Persistence",
+      "caption": "Setup panel confirms Sort = dashboard_sort with Ascending selected, ready for Save and share.",
+      "pitfall_banner": "Without Sort = dashboard_sort (Ascending), Looker Studio sorts bars by descending metric volume instead of stream order.",
+      "kpi_badges": [
+        "Sort: dashboard_sort",
+        "Order: Ascending"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.743,
+            0.67,
+            0.121,
+            0.166
+          ],
+          "label": "Sort: dashboard_sort (Ascending)",
+          "color": "green"
+        },
+        {
+          "box": [
+            0.837,
+            0.012,
+            0.083,
+            0.055
+          ],
+          "label": "Save and Share Report",
+          "color": "blue"
+        }
+      ],
+      "zoom": {
+        "cx": 0.72,
+        "cy": 0.62,
+        "scale": 1.45,
+        "mode": "in"
+      },
+      "duration": 7.5
+    },
+    {
+      "kind": "card",
+      "kicker": "Task 8 of 8 · Minute-Level Time-Series Dashboard",
+      "title": "Build Enroute Meter-Reading Time Series",
+      "subtitle": "Connect Looker Studio (`u/5`) via BigQuery Custom Query and set `timestamp` to `Date Hour Minute`",
+      "bullets": [
+        "Open `lookerstudio.google.com/u/5/navigation/reporting` under the lab student profile",
+        "Connect **BigQuery -> Custom Query** (`qwiklabs-gcp-02-98d00f953471`) filtering `ride_status='enroute'`",
+        "Change `timestamp` type to `Date Hour Minute (YYYYMMDDhhmm)` and plot `meter_reading` on Y"
+      ],
+      "pitfall_callout": "Pitfall #7: Looker Studio defaults `timestamp` to `Date (Year Month Day)`, collapsing sub-hour taxi telemetry into a single dot!",
+      "code_title": "TASK 8 · CUSTOM QUERY & GRANULARITY SETTING",
+      "code": "-- BigQuery Custom Query in Looker Studio\nSELECT *\nFROM taxirides.realtime\nWHERE ride_status = 'enroute'\n\n-- Required Dimension Granularity:\n-- Dimension (X): timestamp -> Date Hour Minute (YYYYMMDDhhmm)\n-- Metric (Y):    meter_reading (SUM)",
+      "footer": "Task 8 · 363 active enroute telemetry rows visualized by minute",
+      "duration": 8.0
+    },
+    {
+      "kind": "screen",
+      "filename": "w14-looker-task8-timeseries.png",
+      "kicker": "Task 8 · Widescreen Enroute Time-Series Chart",
+      "caption": "Switching timestamp to Date Hour Minute reveals the full Oct 26, 3:05AM - 3:13AM meter_reading trajectory.",
+      "pitfall_banner": "Changing timestamp from Date to Date Hour Minute prevents sub-hour telemetry from collapsing into a single dot.",
+      "kpi_badges": [
+        "Date Hour Minute",
+        "363 Enroute Rows"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.059,
+            0.225,
+            0.617,
+            0.7
+          ],
+          "label": "Minute-by-Minute meter_reading Curve (3:05AM - 3:13AM)",
+          "color": "blue"
+        },
+        {
+          "box": [
+            0.743,
+            0.503,
+            0.121,
+            0.278
+          ],
+          "label": "X: timestamp (DHM) | Y: meter_reading",
+          "color": "green"
+        }
+      ],
+      "duration": 8.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w14-looker-task8-timeseries.png",
+      "kicker": "Task 8 · Sub-Hour Telemetry Peak & Setup Properties",
+      "caption": "Inspecting the 3:09AM meter_reading peak (~1K) alongside Time series properties (timestamp + meter_reading).",
+      "kpi_badges": [
+        "Peak: ~1K @ 3:09AM",
+        "Metric: meter_reading"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.743,
+            0.503,
+            0.121,
+            0.278
+          ],
+          "label": "Verified Time Series Setup",
+          "color": "green"
+        }
+      ],
+      "zoom": {
+        "cx": 0.56,
+        "cy": 0.54,
+        "scale": 1.42,
+        "mode": "in"
+      },
+      "duration": 8.0
+    },
+    {
+      "kind": "screen",
+      "filename": "w09-bq-row-counts-verification.png",
+      "kicker": "Final Verification · End-to-End Row Reconciliation",
+      "caption": "Independent BigQuery count confirms 930 total_rows (matching 930 UDF successes) and 363 enroute_rows in 220 ms.",
+      "kpi_badges": [
+        "total_rows: 930",
+        "enroute_rows: 363",
+        "8 KB Scanned"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.164,
+            0.172,
+            0.413,
+            0.045
+          ],
+          "label": "Reconciliation SQL",
+          "color": "blue"
+        },
+        {
+          "box": [
+            0.148,
+            0.654,
+            0.166,
+            0.075
+          ],
+          "label": "930 Total | 363 Enroute (100% Match)",
+          "color": "green"
+        }
+      ],
+      "zoom": {
+        "cx": 0.3,
+        "cy": 0.52,
+        "scale": 1.5,
+        "mode": "in"
+      },
+      "duration": 7.5
+    },
+    {
+      "kind": "card",
+      "card_type": "patterns",
+      "kicker": "Enterprise Architecture · Northwell Health Context",
+      "title": "Production Design Patterns vs. Anti-Patterns",
+      "subtitle": "Scaling real-time telemetry dashboards from classroom sandboxes to high-concurrency hospital operations",
+      "bullets": [
+        "Use Materialized Views + BI Engine instead of raw table scans on every viewer refresh",
+        "Pair Pub/Sub + Storage Write API + Partitioning with explicit streaming lifecycle governance"
+      ],
+      "patterns": [
+        {
+          "good_title": "Materialized Views + BigQuery BI Engine",
+          "good_body": "Pre-aggregate `TIMESTAMP_TRUNC(timestamp, MINUTE)` in an incremental Materialized View cached in BI Engine for sub-second, low-cost refreshes across hundreds of viewers.",
+          "bad_title": "Raw Table Scans on Every Viewer Refresh",
+          "bad_body": "Pointing executive Looker Studio charts directly at `SELECT *` custom queries re-scans raw streaming storage on every user click and auto-refresh."
+        },
+        {
+          "good_title": "Pub/Sub + Storage Write API + Partitioning",
+          "good_body": "Ingest unbounded clinical/IoT events via Pub/Sub and Dataflow Storage Write API into DAY/HOUR `timestamp`-partitioned, clustered BigQuery tables.",
+          "bad_title": "Unpartitioned Streaming Append Tables",
+          "bad_body": "Streaming into unpartitioned tables guarantees monotonically rising query latency and full-table scan costs as historical telemetry accumulates."
+        },
+        {
+          "good_title": "Lifecycle Alerts & Explicit Job Governance",
+          "good_body": "Monitor Dataflow `System Lag`, route malformed payloads to dead-letter sinks, and cancel file-watch backfills as soon as ingestion completes.",
+          "bad_title": "Orphaned Continuous File-Watch Pipelines",
+          "bad_body": "Leaving streaming Dataflow jobs running idle after one-time CSV drops burns continuous Compute Engine vCPU, RAM, and PD hours 24/7."
+        }
+      ],
+      "footer": "Production Guidance · CPIDE Real-Time Analytics Module",
+      "duration": 8.5
+    },
+    {
+      "kind": "card",
+      "card_type": "summary",
+      "kicker": "Lab 06 Complete · Verified Telemetry Scorecard",
+      "title": "All 8 Tasks & Both Real-Time Dashboards Verified",
+      "subtitle": "Complete student-account evidence package (`walkthrough-student.html`, PDF, screenshots, and live Looker Studio reports)",
+      "kpis": [
+        {
+          "value": "930",
+          "label": "Streamed Rows",
+          "sub": "930 Dataflow UDF successes"
+        },
+        {
+          "value": "243,933 B",
+          "label": "BigQuery Bytes Written",
+          "sub": "2m 37s Flex Template startup"
+        },
+        {
+          "value": "685",
+          "label": "Minute Buckets",
+          "sub": "176 ms in My Saved Query"
+        },
+        {
+          "value": "363",
+          "label": "Enroute Events",
+          "sub": "Date Hour Minute Time Series"
+        },
+        {
+          "value": "Canceled",
+          "label": "Task 6 Cleanup",
+          "sub": "0 workers · Lab left running"
+        }
+      ],
+      "bullets": [
+        "Regional consistency verified end-to-end across Cloud Storage, Dataflow, and BigQuery in `us-east1`",
+        "`taxirides.realtime` partitioned on `timestamp` (`93.37 KB` logical storage, `930` rows, `0` failed records)",
+        "Both Looker Studio dashboards verified in widescreen (`dashboard_sort` Ascending Combo + `Date Hour Minute` Time Series)",
+        "Official Trainer Prep score recorded transparently as `N/A` (no `Run Step` buttons exposed on Lab 356)"
+      ],
+      "footer": "See lab06-walkthrough-student.pdf for full SQL, CLI, UI drift notes, and troubleshooting matrix",
+      "duration": 9.0
+    }
+  ]
+}

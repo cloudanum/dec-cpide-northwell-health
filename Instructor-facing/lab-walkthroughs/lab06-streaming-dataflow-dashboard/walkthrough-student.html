@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab Walkthrough — Creating a Streaming Data Pipeline for a Real-Time Dashboard with Dataflow</title>
+<style>
+  @page { size: letter; margin: 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Arial, sans-serif; color: #1f2937; font-size: 10.2pt; line-height: 1.46; margin: 0; }
+  h1 { font-size: 18pt; color: #1a73e8; margin: 0 0 2mm 0; letter-spacing: -0.2px; }
+  h2 { font-size: 13.5pt; color: #174ea6; border-bottom: 2px solid #1a73e8; padding-bottom: 1mm; margin: 7.5mm 0 3mm 0; page-break-after: avoid; }
+  h3 { font-size: 11.2pt; color: #1a73e8; margin: 4.5mm 0 1.8mm 0; page-break-after: avoid; }
+  .sub { color: #5f6368; font-size: 9.4pt; margin-bottom: 4.5mm; }
+  code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.7pt; background: #f1f3f4; padding: 1px 4px; border-radius: 3px; color: #0f172a; }
+  pre { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.3pt; background: #f8f9fa; border: 1px solid #e0e0e0; border-left: 4px solid #1a73e8; border-radius: 4px; padding: 3mm 4mm; white-space: pre-wrap; page-break-inside: avoid; }
+  img { width: 100%; max-width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; margin: 2mm 0; page-break-inside: avoid; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06); }
+  .img-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; page-break-inside: avoid; margin: 2mm 0; }
+  .img-pair img { margin: 0; }
+  .cap { font-size: 8.6pt; color: #5f6368; margin: -0.5mm 0 4mm 0; font-style: italic; }
+  .note { background: #e8f0fe; border-left: 4px solid #1a73e8; padding: 2.6mm 4mm; margin: 3mm 0; border-radius: 0 5px 5px 0; page-break-inside: avoid; }
+  .warn { background: #fef7e0; border-left: 4px solid #f59e0b; padding: 2.6mm 4mm; margin: 3mm 0; border-radius: 0 5px 5px 0; page-break-inside: avoid; }
+  .pitfall-inline { background: #fff7ed; border: 1px solid #fdba74; border-left: 5px solid #ea580c; padding: 2.6mm 4mm; margin: 3mm 0; border-radius: 0 5px 5px 0; page-break-inside: avoid; }
+  .pitfall-inline b.pf-tag { color: #9a3412; text-transform: uppercase; font-size: 8.8pt; letter-spacing: 0.4px; }
+  .result { background: #e6f4ea; border-left: 4px solid #188038; padding: 2.6mm 4mm; margin: 3mm 0; border-radius: 0 5px 5px 0; page-break-inside: avoid; }
+  .critical-pitfalls {
+    background: linear-gradient(180deg, #fef2f2 0%, #fffbeb 100%);
+    border: 1.5px solid #f87171;
+    border-left: 6px solid #dc2626;
+    border-radius: 6px;
+    padding: 4mm 4.5mm;
+    margin: 4mm 0 6mm 0;
+  }
+  .critical-pitfalls h2 {
+    color: #991b1b;
+    border-bottom: 1.5px solid #fca5a5;
+    margin: 0 0 2.5mm 0;
+    font-size: 13pt;
+  }
+  .pf-grid { display: grid; grid-template-columns: 1fr; gap: 2.2mm; }
+  .pf-card {
+    background: #ffffff;
+    border: 1px solid #fed7aa;
+    border-left: 4px solid #f59e0b;
+    border-radius: 4px;
+    padding: 2mm 3mm;
+    page-break-inside: avoid;
+    font-size: 9.4pt;
+  }
+  .pf-card .pf-num {
+    display: inline-block;
+    background: #fee2e2;
+    color: #991b1b;
+    font-weight: 700;
+    font-size: 8pt;
+    padding: 0.3mm 1.8mm;
+    border-radius: 3px;
+    margin-right: 1.5mm;
+    text-transform: uppercase;
+  }
+  .arch-box {
+    background: #ffffff;
+    border: 1.5px solid #bfdbfe;
+    border-radius: 8px;
+    padding: 3.5mm 4mm;
+    margin: 3.5mm 0 5mm 0;
+    page-break-inside: avoid;
+  }
+  .arch-title {
+    font-size: 9pt;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: #1d4ed8;
+    margin-bottom: 2mm;
+  }
+  .pattern-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; margin: 3mm 0; page-break-inside: avoid; }
+  .pat-good { background: #ecfdf5; border: 1px solid #6ee7b7; border-top: 4px solid #059669; border-radius: 5px; padding: 3mm 3.5mm; font-size: 9.3pt; }
+  .pat-bad { background: #fef2f2; border: 1px solid #fca5a5; border-top: 4px solid #dc2626; border-radius: 5px; padding: 3mm 3.5mm; font-size: 9.3pt; }
+  .pat-good h4 { margin: 0 0 1.2mm 0; color: #065f46; font-size: 10pt; }
+  .pat-bad h4 { margin: 0 0 1.2mm 0; color: #991b1b; font-size: 10pt; }
+  table { border-collapse: collapse; margin: 2mm 0 4mm 0; font-size: 9.1pt; page-break-inside: avoid; width: 100%; }
+  th { background: #1a73e8; color: #fff; padding: 1.6mm 3mm; text-align: left; }
+  td { border: 1px solid #dadce0; padding: 1.3mm 3mm; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8f9fa; }
+  .kpi { display: inline-block; background: #e8f0fe; color: #174ea6; font-weight: 600; border-radius: 3px; padding: 0.5mm 2.5mm; font-size: 8.8pt; margin: 0 2mm 1mm 0; }
+  ol, ul { margin: 1.5mm 0 3mm 0; padding-left: 6mm; }
+  li { margin-bottom: 1.2mm; }
+  table.long { page-break-inside: auto; }
+  table.long tr { page-break-inside: avoid; }
+  table.long thead { display: table-header-group; }
+  a { color: #1a73e8; }
+  .pagebreak { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<h1>Lab Walkthrough: Creating a Streaming Data Pipeline for a Real-Time Dashboard with Dataflow</h1>
+<p class="sub"><b>Course:</b> CPIDE — Introduction to Data Engineering on Google Cloud (Google / Northwell Health, Dec 8, 2026; instructor Imran Ahmad) &nbsp;•&nbsp; <b>Lab 06, Trainer Prep ID 356</b> &nbsp;•&nbsp; <b>Estimated time:</b> 60 min &nbsp;•&nbsp; <b>Level:</b> Introductory</p>
+
+<div class="note">
+  <b>How to use this guide.</b> Numbered steps follow the official Lab 356 workflow from Cloud Storage ingestion through Dataflow streaming, BigQuery minute-level SQL, and Looker Studio (Data Studio) real-time dashboards. <b>Blue boxes</b> explain 2026 console UI drift and architectural why, <b>green boxes</b> report verified metrics, and <b>red/amber boxes</b> flag high-frequency classroom pitfalls and observed recoveries. All screenshots and telemetry come from a live dry-run in temporary project <code>qwiklabs-gcp-02-98d00f953471</code> (<code>student-01-a5c5800f200d@qwiklabs.net</code>, region <code>us-east1</code>). <b>Demo Video:</b> <a href="lab06-walkthrough-enhanced.mp4">lab06-walkthrough-enhanced.mp4</a>. <b>Official Text:</b> <a href="official-instructions.md">official-instructions.md</a>.
+</div>
+
+<h2>End-to-End Real-Time Streaming &amp; BI Dashboard Architecture</h2>
+<div class="arch-box">
+  <div class="arch-title">Lab 06 Pipeline Topology — Continuous GCS Watch → JavaScript UDF → Partitioned BigQuery → Looker Studio</div>
+  <svg viewBox="0 0 980 250" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Real-Time Streaming and BI Dashboard Architecture Diagram">
+    <defs>
+      <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#f8fafc"/>
+        <stop offset="100%" stop-color="#eff6ff"/>
+      </linearGradient>
+      <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+      </marker>
+      <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a"/>
+      </marker>
+    </defs>
+    <rect x="2" y="2" width="976" height="246" rx="10" fill="url(#bgGrad)" stroke="#cbd5e1" stroke-width="1.5"/>
+
+    <!-- Stage 1: Cloud Storage -->
+    <rect x="18" y="28" width="175" height="190" rx="8" fill="#ffffff" stroke="#3b82f6" stroke-width="2"/>
+    <rect x="18" y="28" width="175" height="28" rx="7" fill="#1d4ed8"/>
+    <text x="105" y="46" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="11" font-weight="bold">1. CLOUD STORAGE (us-east1)</text>
+    <text x="105" y="72" text-anchor="middle" fill="#334155" font-family="Menlo, monospace" font-size="9.5">gs://&lt;PROJECT&gt;-bucket/tmp/</text>
+    <rect x="30" y="84" width="151" height="34" rx="5" fill="#eff6ff" stroke="#93c5fd"/>
+    <text x="105" y="99" text-anchor="middle" fill="#1e3a8a" font-family="Menlo, monospace" font-size="9.5" font-weight="bold">rt_taxidata.csv</text>
+    <text x="105" y="112" text-anchor="middle" fill="#475569" font-family="Arial, sans-serif" font-size="8.5">110.9 KB • 930 NYC taxi rows</text>
+    <rect x="30" y="126" width="151" height="34" rx="5" fill="#fef3c7" stroke="#f59e0b"/>
+    <text x="105" y="141" text-anchor="middle" fill="#92400e" font-family="Menlo, monospace" font-size="9.5" font-weight="bold">transform.js (UDF)</text>
+    <text x="105" y="154" text-anchor="middle" fill="#78350f" font-family="Arial, sans-serif" font-size="8.5">435 B • fn transform(line)</text>
+    <rect x="30" y="168" width="151" height="34" rx="5" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text x="105" y="183" text-anchor="middle" fill="#0f172a" font-family="Menlo, monospace" font-size="9.5" font-weight="bold">schema.json</text>
+    <text x="105" y="196" text-anchor="middle" fill="#475569" font-family="Arial, sans-serif" font-size="8.5">610 B • 9 BigQuery fields</text>
+
+    <!-- Arrow 1 -> 2 -->
+    <line x1="193" y1="101" x2="225" y2="101" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrowBlue)"/>
+    <line x1="193" y1="143" x2="225" y2="143" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrowBlue)"/>
+
+    <!-- Stage 2: Dataflow Flex Template -->
+    <rect x="228" y="28" width="218" height="190" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
+    <rect x="228" y="28" width="218" height="28" rx="7" fill="#0369a1"/>
+    <text x="337" y="46" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="11" font-weight="bold">2. DATAFLOW STREAMING</text>
+    <text x="337" y="70" text-anchor="middle" fill="#0f172a" font-family="Menlo, monospace" font-size="9" font-weight="bold">stream_gcs_text_to_bigquery_flex</text>
+    <text x="337" y="84" text-anchor="middle" fill="#475569" font-family="Arial, sans-serif" font-size="8.5">e2-medium (1–2 workers) • us-east1 • Exactly-once</text>
+    <rect x="242" y="94" width="190" height="26" rx="4" fill="#e0f2fe" stroke="#38bdf8"/>
+    <text x="337" y="111" text-anchor="middle" fill="#0c4a6e" font-family="Arial, sans-serif" font-size="9" font-weight="bold">TextIO.Read → Watch GCS Prefix</text>
+    <rect x="242" y="126" width="190" height="26" rx="4" fill="#fef9c3" stroke="#facc15"/>
+    <text x="337" y="143" text-anchor="middle" fill="#713f12" font-family="Arial, sans-serif" font-size="9" font-weight="bold">ApplyUDFTransformation (930 OK)</text>
+    <rect x="242" y="158" width="190" height="26" rx="4" fill="#dcfce7" stroke="#4ade80"/>
+    <text x="337" y="175" text-anchor="middle" fill="#14532d" font-family="Arial, sans-serif" font-size="9" font-weight="bold">InsertIntoBigQuery (243,933 B)</text>
+    <text x="337" y="204" text-anchor="middle" fill="#b91c1c" font-family="Arial, sans-serif" font-size="8.5" font-weight="bold">Task 6 Cleanup: Stop → Cancel Job</text>
+
+    <!-- Arrow 2 -> 3 -->
+    <line x1="446" y1="123" x2="478" y2="123" stroke="#16a34a" stroke-width="2.4" marker-end="url(#arrowGreen)"/>
+
+    <!-- Stage 3: BigQuery Storage -->
+    <rect x="481" y="28" width="160" height="190" rx="8" fill="#ffffff" stroke="#16a34a" stroke-width="2"/>
+    <rect x="481" y="28" width="160" height="28" rx="7" fill="#15803d"/>
+    <text x="561" y="46" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="11" font-weight="bold">3. BIGQUERY TABLE</text>
+    <text x="561" y="74" text-anchor="middle" fill="#14532d" font-family="Menlo, monospace" font-size="10" font-weight="bold">taxirides.realtime</text>
+    <rect x="493" y="86" width="136" height="44" rx="5" fill="#f0fdf4" stroke="#86efac"/>
+    <text x="561" y="103" text-anchor="middle" fill="#166534" font-family="Arial, sans-serif" font-size="9" font-weight="bold">Partitioned by DAY</text>
+    <text x="561" y="118" text-anchor="middle" fill="#15803d" font-family="Menlo, monospace" font-size="8.8">field: timestamp</text>
+    <rect x="493" y="138" width="136" height="64" rx="5" fill="#f8fafc" stroke="#cbd5e1"/>
+    <text x="561" y="156" text-anchor="middle" fill="#0f172a" font-family="Arial, sans-serif" font-size="9.5" font-weight="bold">930 Total Rows</text>
+    <text x="561" y="172" text-anchor="middle" fill="#334155" font-family="Arial, sans-serif" font-size="9">363 enroute rows</text>
+    <text x="561" y="188" text-anchor="middle" fill="#64748b" font-family="Arial, sans-serif" font-size="8.5">93.37 KB • us-east1</text>
+
+    <!-- Arrow 3 -> 4 -->
+    <line x1="641" y1="95" x2="673" y2="95" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrowBlue)"/>
+    <line x1="641" y1="172" x2="808" y2="172" stroke="#2563eb" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrowBlue)"/>
+
+    <!-- Stage 4: Saved Aggregation SQL -->
+    <rect x="676" y="28" width="122" height="122" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="2"/>
+    <rect x="676" y="28" width="122" height="28" rx="7" fill="#6d28d9"/>
+    <text x="737" y="46" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="10.2" font-weight="bold">4. SAVED SQL</text>
+    <text x="737" y="72" text-anchor="middle" fill="#4c1d95" font-family="Menlo, monospace" font-size="9" font-weight="bold">My Saved Query</text>
+    <text x="737" y="90" text-anchor="middle" fill="#334155" font-family="Menlo, monospace" font-size="8">TIMESTAMP_TRUNC</text>
+    <text x="737" y="104" text-anchor="middle" fill="#334155" font-family="Arial, sans-serif" font-size="8.5">685 minute buckets</text>
+    <text x="737" y="120" text-anchor="middle" fill="#475569" font-family="Arial, sans-serif" font-size="8.2">rides • pax • revenue</text>
+    <text x="737" y="136" text-anchor="middle" fill="#6d28d9" font-family="Arial, sans-serif" font-size="8.2" font-weight="bold">176 ms • 56.31 KB</text>
+
+    <!-- Arrow 4 -> 5 -->
+    <line x1="798" y1="88" x2="812" y2="88" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrowBlue)"/>
+
+    <!-- Stage 5: Looker Studio Dashboards -->
+    <rect x="815" y="28" width="147" height="190" rx="8" fill="#ffffff" stroke="#ea580c" stroke-width="2"/>
+    <rect x="815" y="28" width="147" height="28" rx="7" fill="#c2410c"/>
+    <text x="888" y="46" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="10.2" font-weight="bold">5. LOOKER STUDIO</text>
+    <rect x="825" y="66" width="127" height="66" rx="5" fill="#fff7ed" stroke="#fdba74"/>
+    <text x="888" y="82" text-anchor="middle" fill="#9a3412" font-family="Arial, sans-serif" font-size="9" font-weight="bold">Task 7: Combo Chart</text>
+    <text x="888" y="96" text-anchor="middle" fill="#431407" font-family="Arial, sans-serif" font-size="8.2">X: dashboard_sort (Asc)</text>
+    <text x="888" y="109" text-anchor="middle" fill="#431407" font-family="Arial, sans-serif" font-size="8.2">Y: rides, pax, revenue</text>
+    <text x="888" y="122" text-anchor="middle" fill="#9a3412" font-family="Arial, sans-serif" font-size="8">Bars + Dual-Axis Lines</text>
+    <rect x="825" y="142" width="127" height="64" rx="5" fill="#eff6ff" stroke="#93c5fd"/>
+    <text x="888" y="158" text-anchor="middle" fill="#1e40af" font-family="Arial, sans-serif" font-size="9" font-weight="bold">Task 8: Time Series</text>
+    <text x="888" y="172" text-anchor="middle" fill="#1e3a8a" font-family="Arial, sans-serif" font-size="8.2">WHERE status='enroute'</text>
+    <text x="888" y="185" text-anchor="middle" fill="#1e3a8a" font-family="Arial, sans-serif" font-size="8.2">X: Date Hour Minute</text>
+    <text x="888" y="198" text-anchor="middle" fill="#1d4ed8" font-family="Arial, sans-serif" font-size="8">Y: meter_reading (363)</text>
+  </svg>
+</div>
+
+<h2>Verified Outcome at a Glance</h2>
+<table>
+<tr><th style="width:24%">Item</th><th>Actual Dry-Run Evidence (<code>qwiklabs-gcp-02-98d00f953471</code>)</th></tr>
+<tr><td>Pipeline</td><td><code>streaming-taxi-pipeline</code>, Flex Template <code>stream_gcs_text_to_bigquery_flex</code> version <code>2026-11-30-00_rc00</code>, Apache Beam Java SDK 2.78.0, <code>us-east1</code>, 1 initial / 2 max workers on <code>e2-medium</code>, Streaming Mode: Exactly once.</td></tr>
+<tr><td>Data &amp; UDF Counters</td><td><b>930 total rows</b> in <code>taxirides.realtime</code>; <b>363 enroute rows</b>. Dataflow reported <b>930 UDF successes</b> (<code>udf-transform-success-count: 930</code>) and <b>243,933 bytes written</b>. Startup from Queued to Running took <b>2 min 37 sec</b>.</td></tr>
+<tr><td>SQL Analysis</td><td>Task 4 returned 10 streamed rows in <b>221 ms</b> (93.37 KB processed); Task 5 returned <b>685 rows</b> (minute/timestamp groups) in <b>176 ms</b> (56.31 KB processed) and was saved in <code>us-east1</code> as <code>My Saved Query</code>.</td></tr>
+<tr><td>Real-Time Dashboards</td><td>Task 7 widescreen Combo chart built from <code>My Saved Query</code> showing <code>total_rides</code>, <code>total_passengers</code>, and <code>total_revenue</code> sorted ascending by <code>dashboard_sort</code>; Task 8 Time-Series chart built on <code>ride_status='enroute'</code> with <code>timestamp</code> set to <code>Date Hour Minute (YYYYMMDDhhmm)</code> and <code>meter_reading</code> on Y.</td></tr>
+<tr><td>Official activity score</td><td><b>N/A.</b> This trainer instance exposed no <code>Run Step</code> buttons and no configured maximum score. The authoring activity-definition route returned <b>access denied</b>, so no synthetic numeric score is claimed.</td></tr>
+<tr><td>Lease &amp; Cleanup</td><td>Per-instance lifetime extended to 4,320 minutes (verified <code>Duration (sec): 259270</code>). Streaming Dataflow job stopped with <b>Canceled</b> in Task 6; the lab environment itself was <b>not ended</b>.</td></tr>
+</table>
+
+<div class="critical-pitfalls">
+  <h2>Critical Pitfalls to Avoid in Lab 06</h2>
+  <p style="margin:0 0 2.5mm 0; font-size:9.5pt; color:#7f1d1d;">Review these seven high-impact traps before executing Task 1. Every one of them causes silent dashboard errors, quota failures, or runaway cloud spend in classroom and healthcare telemetry deployments:</p>
+  <div class="pf-grid">
+    <div class="pf-card">
+      <span class="pf-num">Pitfall 1</span><b>Region Mismatch Between Dataset (<code>taxirides</code>), Bucket, and Dataflow Job:</b> Creating <code>taxirides</code> in BigQuery’s default <code>US</code> multi-region while running Dataflow in <code>us-east1</code> (or vice versa) breaks regional pipeline routing and cross-region temp staging. <b>Fix:</b> Pin both the <code>taxirides</code> dataset and the Dataflow Regional endpoint to your lab’s exact <code>&lt;REGION&gt;</code> (<code>us-east1</code> in this run).
+    </div>
+    <div class="pf-card">
+      <span class="pf-num">Pitfall 2</span><b>Forgetting <code>Partition by field: timestamp</code> on <code>taxirides.realtime</code>:</b> In real-time streaming pipelines (such as Northwell Health ICU vitals telemetry or ED wait-time operational dashboards), leaving the target BigQuery table unpartitioned forces expensive full-table scans on every viewer refresh. <b>Fix:</b> Always enable <b>Partition by field → <code>timestamp</code></b> (DAY granularity) when creating <code>taxirides.realtime</code>.
+    </div>
+    <div class="pf-card">
+      <span class="pf-num">Pitfall 3</span><b>Pasting Schema Text into the <code>Table</code> Name Field:</b> In the 2026 BigQuery Create Table drawer, toggling <b>Edit as text</b> does <i>not</i> automatically move keyboard focus into the Monaco schema box. Pasting immediately produces an invalid table name (<code>realtimeride_id:string,...</code>). <b>Fix:</b> Click explicitly inside the schema text box and verify cursor focus before pasting the nine-column definition.
+    </div>
+    <div class="pf-card">
+      <span class="pf-num">Pitfall 4</span><b>Picking the Wrong Dataflow Template (<code>Batch</code> vs <code>Stream</code> Flex Template) &amp; Double <code>gs://</code> Prefix:</b> Both <i>Text Files on Cloud Storage to BigQuery</i> (Batch) and <b>Cloud Storage Text to BigQuery (Stream)</b> appear in the template dropdown. Students must select the <b>(Stream)</b> Flex template under <i>Process Data Continuously (stream)</i> and supply exact paths to <code>tmp/transform.js</code>, <code>tmp/schema.json</code>, and <code>tmp/rt_taxidata.csv</code> (omitting <code>gs://</code> in UI inputs that already render a fixed <code>gs://</code> prefix, while keeping full <code>gs://...</code> in Optional Temp Location).
+    </div>
+    <div class="pf-card">
+      <span class="pf-num">Pitfall 5</span><b>Worker Quota / Machine Type Trap:</b> Accepting default machine types on streaming jobs can trip Qwiklabs regional vCPU quotas or stall worker startup. <b>Fix:</b> Under Optional Parameters, set <code>Max workers = 2</code>, <code>Number of workers = 1</code>, uncheck <i>Use default machine type</i>, and select <b>E2 → <code>e2-medium</code></b> (2 vCPU, 4 GB).
+    </div>
+    <div class="pf-card">
+      <span class="pf-num">Pitfall 6</span><b>Forgetting Task 6 (<code>Cancel</code> the Streaming Dataflow Job):</b> Unlike batch jobs, streaming Dataflow pipelines <i>never</i> terminate on their own. Leaving <code>streaming-taxi-pipeline</code> running in a production GCP project burns continuous worker vCPU, memory, and persistent disk hours 24/7. <b>Fix:</b> Explicitly run <b>Stop → Cancel → Stop job</b> in Task 6 (do not choose <i>Drain</i>, which continuous GCS file-watch transforms reject).
+    </div>
+    <div class="pf-card">
+      <span class="pf-num">Pitfall 7</span><b>Looker Studio (“Data Studio”) Rename &amp; Dimension Aggregation Trap:</b> Google’s BI tool is branded <i>Data Studio</i> in BigQuery’s <i>Open in</i> menu and <i>Looker Studio</i> at <code>lookerstudio.google.com</code>. By default, it truncates <code>timestamp</code> to <code>Date (Year Month Day)</code>, collapsing sub-hour taxi telemetry into a single dot! <b>Fix:</b> Change <code>timestamp</code> to <b>Date Hour Minute (YYYYMMDDhhmm)</b> (Task 8) and use <code>dashboard_sort</code> sorted <b>Ascending</b> (Task 7).
+    </div>
+  </div>
+</div>
+
+<h2>Setup and Requirements</h2>
+<ol>
+  <li>Start Lab 356 and sign into the Google Cloud console strictly with the temporary <code>student-*@qwiklabs.net</code> credentials (<code>student-01-a5c5800f200d@qwiklabs.net</code> in this run). Accept Google Workspace / Cloud Platform terms and leave optional recovery or marketing prompts off.</li>
+  <li>Confirm the top bar project picker displays your temporary <code>qwiklabs-gcp-*</code> project ID and the top-right avatar belongs to the lab student profile (<code>authuser=5</code> here)—never a corporate or personal account.</li>
+  <li>For instructor dry-runs, trainer instance <code>122271</code> was extended via the per-instance duration endpoint without touching shared lab or classroom definitions.</li>
+</ol>
+<div class="warn"><b>First-run UI drift &amp; Cloud Shell fallback:</b> Initial sign-in surfaced Cloud Platform terms, a Cloud Storage tutorial pane, and Gemini Cloud Assist tooltips—dismiss overlays so they never block console controls. In this dry-run, Cloud Shell provisioned and authorized, but its browser xterm rejected automated input events; all tasks were therefore verified through the official Cloud Console, BigQuery Studio, Cloud Storage browser, and Dataflow UI workflows documented below.</div>
+<img src="screenshots/w01-project-overview.png" alt="Widescreen temporary lab project overview">
+<p class="cap">Verified widescreen Google Cloud console welcome view pinned to temporary project <code>qwiklabs-gcp-02-98d00f953471</code>.</p>
+
+<h2>Task 1. Create a BigQuery Dataset and Partitioned Table</h2>
+<p><b>Goal:</b> Create regional dataset <code>taxirides</code> in <code>&lt;REGION&gt;</code> (<code>us-east1</code>) and empty day-partitioned table <code>taxirides.realtime</code> partitioned on <code>timestamp</code>.</p>
+
+<h3>Option A: Cloud Shell CLI</h3>
+<pre>bq --location=&lt;REGION&gt; mk taxirides
+
+bq --location=&lt;REGION&gt; mk \
+  --time_partitioning_field timestamp \
+  --schema ride_id:string,point_idx:integer,latitude:float,longitude:float,\
+timestamp:timestamp,meter_reading:float,meter_increment:float,ride_status:string,\
+passenger_count:integer \
+  -t taxirides.realtime</pre>
+
+<h3>Option B: Verified BigQuery Studio Console Workflow</h3>
+<ol>
+  <li>Navigate to <b>BigQuery → Studio</b>. In the <b>Explorer</b> pane, click <b>View actions (⋮)</b> next to your project ID → <b>Create dataset</b>.</li>
+  <li>Set <b>Dataset ID</b> to <code>taxirides</code> and <b>Data location</b> to <code>us-east1 (South Carolina)</code> (matching your assigned lab region), then click <b>Create dataset</b>.</li>
+  <li>Expand your project, open <code>taxirides</code>, and click <b>Create table</b> (under dataset actions). Set <b>Create table from</b> = <code>Empty table</code> and <b>Table</b> = <code>realtime</code>.</li>
+  <li>Toggle <b>Edit as text</b>, click explicitly inside the schema editor box, and paste:</li>
+</ol>
+<pre>ride_id:string, point_idx:integer, latitude:float, longitude:float, timestamp:timestamp, meter_reading:float, meter_increment:float, ride_status:string, passenger_count:integer</pre>
+<ol start="5">
+  <li>Under <b>Partition and cluster settings</b>, select <b>Partition by field</b> → enter <code>timestamp</code> (type <code>DAY</code>), leave <i>Require partition filter</i> unchecked, and click <b>Create table</b>.</li>
+</ol>
+
+<div class="pitfall-inline"><b class="pf-tag">Pitfall Check (Focus &amp; Partitioning):</b> During our live run, toggling <b>Edit as text</b> initially left focus inside the <b>Table</b> input, appending <code>realtimeride_id:string,...</code> into the table name. Resetting the table name to <code>realtime</code> and clicking directly inside the schema editor resolved it immediately. Confirm <b>Partitioned on field: <code>timestamp</code></b> in the <b>Details</b> tab right after creation.</div>
+
+<div class="result"><b>Verified Result:</b> Dataset <code>taxirides</code> and table <code>taxirides.realtime</code> created in <code>us-east1</code> with all 9 columns and DAY partitioning on <code>timestamp</code>.</div>
+
+<img src="screenshots/w02-bq-realtime-schema.png" alt="Widescreen BigQuery taxirides.realtime schema">
+<p class="cap">Widescreen verification of <code>taxirides.realtime</code> Schema tab showing the Partitioned badge and all nine streaming telemetry columns.</p>
+
+<img src="screenshots/w03-bq-realtime-details.png" alt="Widescreen BigQuery taxirides.realtime details and row count">
+<p class="cap">Widescreen <code>taxirides.realtime</code> Details tab confirming <code>Data location: us-east1</code>, <code>Partitioned by: DAY</code>, <code>Partitioned on field: timestamp</code>, and final <code>Number of rows: 930</code> (93.37 KB logical bytes).</p>
+
+<h2>Task 2. Copy Required Lab Artifacts to Cloud Storage</h2>
+<p><b>Goal:</b> Stage the BigQuery JSON schema, JavaScript UDF transformation script, and 930-row simulated taxi telemetry CSV into <code>gs://&lt;PROJECT_ID&gt;-bucket/tmp/</code>.</p>
+<pre>gcloud storage cp gs://cloud-training/bdml/taxisrcdata/schema.json gs://&lt;PROJECT_ID&gt;-bucket/tmp/schema.json
+gcloud storage cp gs://cloud-training/bdml/taxisrcdata/transform.js gs://&lt;PROJECT_ID&gt;-bucket/tmp/transform.js
+gcloud storage cp gs://cloud-training/bdml/taxisrcdata/rt_taxidata.csv gs://&lt;PROJECT_ID&gt;-bucket/tmp/rt_taxidata.csv</pre>
+<ol>
+  <li>In <b>Cloud Storage → Buckets</b>, open <code>&lt;PROJECT_ID&gt;-bucket</code> (provisioned in <code>us-east1</code> Regional storage), click <b>Create folder</b>, and create <code>tmp</code>.</li>
+  <li>Stage or upload <code>schema.json</code>, <code>transform.js</code>, and <code>rt_taxidata.csv</code> into <code>tmp/</code>. Note that <code>rt_taxidata.csv</code> contains <b>930 headerless CSV records</b> (<code>wc -l</code> prints 929 only because the last record omits a trailing newline).</li>
+</ol>
+<table>
+<tr><th>Artifact in <code>tmp/</code></th><th>Size</th><th>Role in Streaming Pipeline</th><th>SHA-256 Checksum</th></tr>
+<tr><td><code>rt_taxidata.csv</code></td><td>110,941 B (110.9 KB)</td><td>930 simulated NYC taxi GPS &amp; meter events watched by Dataflow</td><td><code>4690d31fcd439adf83d710df8af5908e156aea44291b1681822842d103fff644</code></td></tr>
+<tr><td><code>transform.js</code></td><td>435 B</td><td>JavaScript UDF <code>transform(line)</code> mapping CSV columns → JSON string</td><td><code>06e4e2ffd1ed8d390eaf56a84427874c63d712f8e15926d406bae8911f7c0744</code></td></tr>
+<tr><td><code>schema.json</code></td><td>610 B</td><td>BigQuery <code>TableSchema</code> definition for streaming inserts</td><td><code>8eb8b51a35bc2bb9797e6395da5e7b6ca8c30fe6fd1ed8feb63f2a75fc70b30a</code></td></tr>
+</table>
+<img src="screenshots/w04-gcs-tmp-artifacts.png" alt="Widescreen Cloud Storage tmp folder with three artifacts">
+<p class="cap">Widescreen Cloud Storage browser confirming <code>rt_taxidata.csv</code> (110.9 KB), <code>schema.json</code> (610 B), and <code>transform.js</code> (435 B) inside <code>qwiklabs-gcp-02-98d00f953471-bucket/tmp</code> in <code>us-east1</code>.</p>
+
+<h2>Task 3. Set Up the Streaming Dataflow Pipeline</h2>
+<h3>Step 3a. Verify Dataflow API Readiness</h3>
+<pre>gcloud services disable dataflow.googleapis.com
+gcloud services enable dataflow.googleapis.com</pre>
+<div class="warn"><b>API restart transparency note:</b> Submitting <i>Disable API</i> twice in the Console API Library left <code>dataflow.googleapis.com</code> reporting <b>Enabled</b>, so a completed disable/enable cycle is not claimed. Because the API was active, the Flex Template job launched cleanly on the first attempt.</div>
+
+<h3>Step 3b. Launch the Cloud Storage Text to BigQuery (Stream) Flex Template</h3>
+<ol>
+  <li>Open <b>Dataflow → Jobs → Create job from template</b> (labeled <b>+ Create</b> in newer console headers).</li>
+  <li>Enter <b>Job name</b> <code>streaming-taxi-pipeline</code> and set <b>Regional endpoint</b> to <code>us-east1</code>.</li>
+  <li>Under <b>Dataflow template → Process Data Continuously (stream)</b>, select <b>Cloud Storage Text to BigQuery (Stream)</b> (Flex Template <code>stream_gcs_text_to_bigquery_flex</code>).</li>
+  <li>Populate Required and Optional parameters carefully:</li>
+</ol>
+<table>
+<tr><th style="width:34%">Template Field</th><th>Verified Value</th></tr>
+<tr><td>Job name / Regional endpoint</td><td><code>streaming-taxi-pipeline</code> &nbsp;/&nbsp; <code>us-east1</code></td></tr>
+<tr><td>Cloud Storage Input File(s) (Source)</td><td><code>qwiklabs-gcp-02-98d00f953471-bucket/tmp/rt_taxidata.csv</code> <i>(prefixed with <code>gs://</code> in UI)</i></td></tr>
+<tr><td>BigQuery JSON Schema path</td><td><code>qwiklabs-gcp-02-98d00f953471-bucket/tmp/schema.json</code> <i>(prefixed with <code>gs://</code> in UI)</i></td></tr>
+<tr><td>BigQuery Output table</td><td><code>qwiklabs-gcp-02-98d00f953471:taxirides.realtime</code></td></tr>
+<tr><td>JavaScript UDF path &amp; Function name</td><td><code>qwiklabs-gcp-02-98d00f953471-bucket/tmp/transform.js</code> &nbsp;/&nbsp; <code>transform</code></td></tr>
+<tr><td>BigQuery loading temp directory</td><td><code>qwiklabs-gcp-02-98d00f953471-bucket/tmp</code> <i>(prefixed with <code>gs://</code> in UI)</i></td></tr>
+<tr><td>Optional Temp Location</td><td><code>gs://qwiklabs-gcp-02-98d00f953471-bucket/tmp</code> <i>(requires full <code>gs://</code> URI!)</i></td></tr>
+<tr><td>Workers &amp; Machine Type</td><td><code>Number of workers = 1</code>, <code>Max workers = 2</code>, uncheck default machine → <b>E2 → <code>e2-medium</code></b></td></tr>
+</table>
+
+<div class="pitfall-inline"><b class="pf-tag">Pitfall Check (Template &amp; Prefix Validation):</b> Never pick the batch <i>Text Files on Cloud Storage to BigQuery</i> template by mistake, and watch the <code>gs://</code> input prefix! Pasting a second <code>gs://</code> into prefixed fields triggers <i>“Bucket names may only contain lowercase letters, numbers, dashes, underscores, and dots.”</i></div>
+
+<div class="img-pair">
+  <div>
+    <img src="screenshots/s05-dataflow-required-parameters.png" alt="Dataflow template parameters">
+    <p class="cap">Template parameter mapping (omitting duplicate <code>gs://</code> on prefixed fields).</p>
+  </div>
+  <div>
+    <img src="screenshots/s06-dataflow-machine-type.png" alt="Dataflow e2-medium worker configuration">
+    <p class="cap">Setting <code>Max workers = 2</code> and <code>e2-medium</code> to respect regional vCPU quota.</p>
+  </div>
+</div>
+
+<div class="result"><b>Verified Pipeline Telemetry:</b> Job ID <code>2026-12-06_11_57_09-16386729194820466929</code> transitioned from Queued to Running in <b>2 min 37 sec</b> on Apache Beam SDK for Java 2.78.0 in <code>us-east1-b</code>. Custom counters recorded <b>930 UDF successes</b> (<code>udf-transform-success-count = 930</code>) and <b>243,933 bytes written</b> across <code>InsertIntoBigQuery</code> with zero dead-letter errors.</div>
+
+<img src="screenshots/w06-dataflow-udf-counters.png" alt="Widescreen Dataflow DAG and UDF success counters">
+<p class="cap">Widescreen Dataflow Job Graph (<code>ApplyUDFTransformation → ConvertJSONToTableRow → InsertIntoBigQuery</code>) alongside Labels (<code>stream_gcs_text_to_bigquery_flex</code>) and Custom Counters (<code>udf-transform-success-count: 930</code>, <code>bytes_written: 243,933</code>).</p>
+
+<img src="screenshots/w07-dataflow-pipeline-options.png" alt="Widescreen Dataflow Pipeline options">
+<p class="cap">Widescreen Dataflow Pipeline options verifying <code>inputFilePattern</code>, <code>javascriptTextTransformFunctionName: transform</code>, <code>JSONPath</code>, <code>maxNumWorkers: 2</code>, <code>outputTable</code>, <code>region: us-east1</code>, and <code>workerMachineType: e2-medium</code>.</p>
+
+<h2>Task 4. Analyze Streaming Taxi Telemetry in BigQuery</h2>
+<ol>
+  <li>Open a new SQL query tab in <b>BigQuery Studio</b> while Dataflow streams records into <code>taxirides.realtime</code>.</li>
+  <li>Inspect streamed rows with the official preview query (<code>SELECT * FROM taxirides.realtime LIMIT 10</code>) and filter active in-progress trips (<code>WHERE ride_status = 'enroute'</code>). Wait for the green dry-run validator before clicking <b>Run</b>.</li>
+</ol>
+<pre>-- Official stream check (93.37 KB validated, 221 ms execution)
+SELECT * FROM taxirides.realtime LIMIT 10;
+
+-- Active enroute telemetry slice used by real-time operations &amp; Task 8
+SELECT * FROM taxirides.realtime WHERE ride_status = 'enroute' LIMIT 10;</pre>
+<div class="result"><b>Verified Result:</b> The official 10-row query validated <b>93.37 KB</b> and completed in <span class="kpi">221 ms</span> (<span class="kpi">10 MB billed</span> <span class="kpi">7 slot-ms</span>). Filtering <code>WHERE ride_status = 'enroute'</code> returned live NYC GPS coordinates, timestamps (<code>2022-10-26 03:06–03:11 UTC</code>), and meter increments across <b>363 enroute rows</b> out of <b>930 total rows</b>.</div>
+
+<img src="screenshots/w08-bq-task4-enroute-stream.png" alt="Widescreen BigQuery Task 4 enroute streaming rows">
+<p class="cap">Widescreen BigQuery Studio results for streamed <code>enroute</code> taxi telemetry rows across all nine schema columns.</p>
+
+<h2>Task 5. Perform Minute-Level Aggregations for Reporting</h2>
+<ol>
+  <li>In the BigQuery query editor, run the minute-bucketed reporting query below:</li>
+</ol>
+<pre>WITH streaming_data AS (
+  SELECT
+    timestamp,
+    TIMESTAMP_TRUNC(timestamp, HOUR, 'UTC') AS hour,
+    TIMESTAMP_TRUNC(timestamp, MINUTE, 'UTC') AS minute,
+    TIMESTAMP_TRUNC(timestamp, SECOND, 'UTC') AS second,
+    ride_id,
+    latitude,
+    longitude,
+    meter_reading,
+    ride_status,
+    passenger_count
+  FROM taxirides.realtime
+  ORDER BY timestamp DESC
+  LIMIT 1000
+)
+# calculate aggregations on stream for reporting:
+SELECT
+  ROW_NUMBER() OVER() AS dashboard_sort,
+  minute,
+  COUNT(DISTINCT ride_id) AS total_rides,
+  SUM(meter_reading) AS total_revenue,
+  SUM(passenger_count) AS total_passengers
+FROM streaming_data
+GROUP BY minute, timestamp</pre>
+<ol start="2">
+  <li>Click <b>Save → Save query</b>. When prompted for the BigQuery code-assets region on first save, select <code>us-east1</code>.</li>
+  <li>Name the saved query <code>My Saved Query</code> and click <b>Save</b>.</li>
+</ol>
+<div class="note"><b>SQL Nuance:</b> Because the official query specifies <code>GROUP BY minute, timestamp</code>, each distinct event timestamp within a truncated minute emits its own ordered row indexed by <code>ROW_NUMBER() OVER() AS dashboard_sort</code>, yielding <b>685 rows</b> across the 930 streamed events.</div>
+<div class="result"><b>Verified Result:</b> Validator estimated <b>56.31 KB</b>; query returned <b>685 rows</b> in <span class="kpi">176 ms</span> (<span class="kpi">56.31 KB processed</span> <span class="kpi">10 MB billed</span> <span class="kpi">22 slot-ms</span>) and saved cleanly as <code>My Saved Query</code> in <code>us-east1</code>.</div>
+
+<img src="screenshots/w10-bq-task5-saved-query-results.png" alt="Widescreen My Saved Query 685 aggregation rows and Open in Data Studio">
+<p class="cap">Widescreen view of <code>My Saved Query</code> returning 685 aggregated rows (<code>dashboard_sort</code>, <code>minute</code>, <code>total_rides</code>, <code>total_revenue</code>, <code>total_passengers</code>) with the <b>Open in → Data Studio</b> reporting handoff.</p>
+
+<img src="screenshots/w11-bq-task5-saved-query-jobinfo.png" alt="Widescreen My Saved Query Job information">
+<p class="cap">Widescreen <b>Job information</b> tab for <code>My Saved Query</code> verifying student user execution in regional endpoint <code>us-east1</code>.</p>
+
+<h2>Task 6. Stop (Cancel) the Streaming Dataflow Job</h2>
+<ol>
+  <li>Return to <b>Dataflow → Jobs → <code>streaming-taxi-pipeline</code></b>.</li>
+  <li>Click <b>Stop</b> in the top action bar (or under More actions), select <b>Cancel</b>, and click <b>Stop job</b>.</li>
+  <li>Wait until <b>Job status</b> transitions to <b>Canceled</b> and <b>Current workers</b> drops to <code>0</code> (<code>Worker pool stopped.</code>).</li>
+</ol>
+<div class="pitfall-inline"><b class="pf-tag">Critical Cost &amp; Operations Pitfall:</b> Streaming jobs never stop automatically when a GCS file finishes loading—Dataflow’s continuous file-watch transform polls indefinitely! Always choose <b>Cancel</b> (not <i>Drain</i>, which is unsupported on continuous file-watch readers). Note that individual DAG boxes display red <i>Failed</i> badges upon cancellation; verify overall <b>Job status: Canceled</b> and <b>Current workers: 0</b> in Job info.</div>
+
+<img src="screenshots/w05-dataflow-job-graph.png" alt="Widescreen Dataflow Job Graph showing Canceled status and 0 workers">
+<p class="cap">Widescreen Dataflow console after Task 6 cleanup: <code>Job status: Canceled</code>, <code>Current workers: 0</code>, and <code>Worker pool stopped.</code> in <code>us-east1</code>.</p>
+
+<h2>Task 7. Build the Real-Time Combo Chart Dashboard in Looker Studio</h2>
+<ol>
+  <li>In BigQuery Studio, open <code>My Saved Query</code> under <b>Explorer → Queries</b>, click <b>Run</b>, and click <b>Open in → Data Studio</b> in the Query results toolbar.</li>
+  <li>Review and <b>Acknowledge</b> BigQuery data access for project <code>qwiklabs-gcp-02-98d00f953471</code>.</li>
+  <li>Remove or move the default summary table, choose <b>Insert → Combo chart</b>, and drag it across the full width of the report canvas.</li>
+  <li>Configure the <b>Setup</b> panel in exact order:
+    <ul>
+      <li><b>Dimension (X axis):</b> <code>dashboard_sort</code></li>
+      <li><b>Metric (Y axis):</b> <code>total_rides</code> (line), <code>total_passengers</code> (bars), and <code>total_revenue</code> (bars)</li>
+      <li><b>Date range dimension:</b> remove <code>minute (Date)</code> (or replace with <code>dashboard_sort</code> where applicable)</li>
+      <li><b>Sort:</b> <code>dashboard_sort</code> → select <b>Ascending</b></li>
+    </ul>
+  </li>
+  <li>Click <b>Save and share</b> → complete one-time student Looker Studio terms (answer <b>No</b> to optional marketing emails) → <b>Acknowledge and save</b>.</li>
+</ol>
+
+<img src="screenshots/w12-looker-task7-combo-edit.png" alt="Widescreen Looker Studio Task 7 Combo Chart and Setup metrics">
+<p class="cap">Widescreen Looker Studio Task 7 Combo Chart displaying <code>total_rides</code>, <code>total_passengers</code>, and <code>total_revenue</code> across <code>dashboard_sort</code> alongside the verified Setup panel.</p>
+
+<img src="screenshots/w13-looker-task7-combo-sort.png" alt="Widescreen Looker Studio Task 7 Combo Chart Ascending Sort">
+<p class="cap">Widescreen Task 7 Setup panel scrolled to confirm <b>Sort: <code>dashboard_sort</code> (Ascending)</b> across the live minute buckets.</p>
+
+<h2>Task 8. Build the Minute-Granularity Time-Series Dashboard</h2>
+<ol>
+  <li>Open Looker Studio strictly under the lab student profile (<code>https://lookerstudio.google.com/u/5/navigation/reporting</code>) → <b>Blank Report</b> → select the <b>BigQuery</b> connector.</li>
+  <li>Choose <b>Custom Query</b> → select billing project <code>qwiklabs-gcp-02-98d00f953471</code> → enter:</li>
+</ol>
+<pre>SELECT * FROM taxirides.realtime WHERE ride_status='enroute'</pre>
+<ol start="3">
+  <li>Click <b>Add → Add to report</b>.</li>
+  <li>Change the <code>timestamp</code> field granularity from <i>Date</i> to <b>Date Hour Minute (YYYYMMDDhhmm)</b> (via <b>Resource → Manage added data sources → Edit</b> on the schema field, and/or clicking the calendar type icon inside <b>Setup → Dimension - X axis → <code>timestamp</code> → Date &amp; Time → Date Hour Minute</b>).</li>
+  <li>Choose <b>Insert → Time series chart</b>, size it across the report canvas, set <b>Dimension - X axis</b> to <code>timestamp</code> (Date Hour Minute), and set <b>Metric - Y axis</b> solely to <code>meter_reading</code> (removing <code>Record Count</code>).</li>
+</ol>
+<div class="pitfall-inline"><b class="pf-tag">Pitfall Check (Browser Profile &amp; Date Granularity):</b> Opening generic <code>lookerstudio.google.com</code> in a multi-account browser defaults to <code>/u/0/</code> (personal profile). Always verify the student account avatar first! Second, leaving <code>timestamp</code> at default <code>Date</code> collapses all 363 <code>enroute</code> events (<code>03:05 AM – 03:13 AM UTC</code>) into a single dot—switching to <b>Date Hour Minute</b> reveals the true minute-by-minute revenue trajectory.</div>
+
+<img src="screenshots/w14-looker-task8-timeseries.png" alt="Widescreen Looker Studio Task 8 Time-Series Chart">
+<p class="cap">Widescreen Looker Studio Task 8 Time-Series Chart rendering minute-by-minute <code>meter_reading</code> across <code>Oct 26, 3:05AM – 3:13AM</code> for all 363 <code>enroute</code> events.</p>
+
+<h2>Final Cross-Check &amp; Production Design Patterns vs. Anti-Patterns</h2>
+<pre>SELECT
+  COUNT(*) AS total_rows,
+  COUNTIF(ride_status='enroute') AS enroute_rows
+FROM taxirides.realtime;</pre>
+<div class="result"><b>Independent Row-Count Verification:</b> BigQuery returned <b>930 total_rows</b> and <b>363 enroute_rows</b> in 220 ms (8 KB processed, 10 MB billed, 7 slot-ms), matching Dataflow’s <code>udf-transform-success-count = 930</code> 1-for-1.</div>
+
+<img src="screenshots/w09-bq-row-counts-verification.png" alt="Widescreen BigQuery row count verification">
+<p class="cap">Widescreen BigQuery verification confirming <code>total_rows = 930</code> and <code>enroute_rows = 363</code>.</p>
+
+<h3>Enterprise Architecture Guidance (Northwell Health Real-Time Analytics Context)</h3>
+<div class="pattern-grid">
+  <div class="pat-good">
+    <h4>✓ Production Pattern: Materialized Views + BI Engine</h4>
+    Serve executive Looker Studio dashboards from <b>BigQuery Materialized Views</b> (with automatic incremental refresh over <code>TIMESTAMP_TRUNC(timestamp, MINUTE)</code>) backed by <b>BigQuery BI Engine</b> in-memory caching. Sub-second dashboard renders cost a fraction of raw scans even with hundreds of concurrent hospital command-center viewers.
+  </div>
+  <div class="pat-bad">
+    <h4>✕ Anti-Pattern: Raw Unfiltered Custom SQL Per Viewer</h4>
+    Binding high-concurrency dashboards directly to <code>SELECT * FROM taxirides.realtime</code> without partition pruning or BI Engine caching triggers repeated full-table queries on every user click and auto-refresh cycle, multiplying slot contention and bytes billed.
+  </div>
+  <div class="pat-good">
+    <h4>✓ Production Pattern: Pub/Sub + Storage Write API + Partitioning</h4>
+    Ingest unbounded event streams via <b>Pub/Sub → Dataflow (Storage Write API, committed streams)</b> into a <b>DAY/HOUR timestamp-partitioned and clustered</b> table (e.g., clustered by <code>ride_status, ride_id</code>), paired with Cloud Monitoring alerts on <i>System Lag</i> and dead-letter queues.
+  </div>
+  <div class="pat-bad">
+    <h4>✕ Anti-Pattern: Unpartitioned Tables &amp; Orphaned Streaming Jobs</h4>
+    Streaming into unpartitioned tables guarantees linear cost growth over time, while leaving file-watch Dataflow streaming templates running idle after backfills wastes 24/7 Compute Engine worker and persistent disk quotas until manually canceled.
+  </div>
+</div>
+
+<h2>Activity Checks and Troubleshooting Reference</h2>
+<p>Lab 356 contains eight core tasks and no separate optional challenge. On GCP Trainer Prep instance <code>122271</code>, the status page exposed <b>no Run Step buttons</b> and no maximum score, and the authoring activity-definition endpoint returned <b>access denied</b>. Official activity score is therefore recorded transparently as <b>N/A.</b> Every task outcome was verified directly via BigQuery metadata, GCS object hashes, Dataflow custom counters, SQL result sets, and live Looker Studio charts.</p>
+
+<table class="long">
+<thead><tr><th style="width:30%">Observed Symptom</th><th>Root Cause &amp; Verified Recovery</th></tr></thead>
+<tbody>
+<tr><td>Invalid table name <code>realtimeride_id:string,...</code></td><td>Toggling <i>Edit as text</i> does not focus the schema box. Reset Table to <code>realtime</code>, click inside the schema editor explicitly, and re-paste.</td></tr>
+<tr><td>Dataflow error: <i>Bucket names may only contain lowercase letters...</i></td><td>UI fields with a built-in <code>gs://</code> prefix received a duplicate <code>gs://</code>. Enter <code>&lt;PROJECT_ID&gt;-bucket/tmp/...</code> in prefixed inputs and full <code>gs://...</code> only in Optional Temp Location.</td></tr>
+<tr><td>Dataset not found or cross-region failure in Dataflow</td><td><code>taxirides</code> was created in <code>US</code> multi-region while Dataflow ran in <code>us-east1</code>. Recreate dataset in the exact lab region.</td></tr>
+<tr><td>Zero rows in <code>taxirides.realtime</code> right after launch</td><td>Flex template worker startup took <b>2 min 37 sec</b> plus ~16s streaming lag. Wait 3–4 minutes and re-run <code>SELECT * FROM taxirides.realtime LIMIT 10</code> instead of launching duplicate jobs.</td></tr>
+<tr><td>Dataflow stages show red <i>Failed</i> badges after Task 6</td><td>Expected UI artifact after <b>Stop → Cancel</b>. Confirm overall <b>Job status: Canceled</b> and <b>Current workers: 0</b> in Job info.</td></tr>
+<tr><td>First <i>Save query</i> prompts for region instead of query name</td><td>BigQuery Studio initializes code-assets storage once per project. Pick <code>us-east1</code>, then save <code>My Saved Query</code>.</td></tr>
+<tr><td>Task 8 Time-Series chart renders only a single point</td><td><code>timestamp</code> defaulted to <code>Date</code> (day-level). Switch both data-source field type and X-axis dimension type to <b>Date Hour Minute (YYYYMMDDhhmm)</b>.</td></tr>
+<tr><td>Looker Studio opens personal Google account or denies BigQuery billing</td><td>Default <code>lookerstudio.google.com</code> routed to <code>/u/0/</code>. Open the explicit student profile index (<code>/u/5/</code>) matching your lab <code>student-*@qwiklabs.net</code> session.</td></tr>
+</tbody>
+</table>
+
+<div class="note"><b>Instructor Verdict:</b> All eight official tasks (Tasks 1–8) and both widescreen Looker Studio dashboards are verified end-to-end using strictly the temporary lab student account. Dataflow processed all 930 rows (243,933 bytes written) and was cleanly Canceled in Task 6, while the lab instance itself remains running (not ended) with all BigQuery, GCS, Dataflow, and Looker Studio artifacts intact.</div>
+
+</body>
+</html>

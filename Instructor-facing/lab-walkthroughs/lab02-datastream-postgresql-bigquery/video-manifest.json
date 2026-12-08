@@ -1,0 +1,871 @@
+{
+  "output": "lab02-walkthrough-enhanced.mp4",
+  "pdf": "lab02-walkthrough-student.pdf",
+  "lab_badge": "CPIDE \u00b7 LAB 02 \u00b7 #2341",
+  "score_badge": "VERIFIED: 100 / 100",
+  "segments": [
+    {
+      "kind": "card",
+      "kicker": "Architecture Overview \u00b7 GSP1052",
+      "title": "Datastream: PostgreSQL Replication to BigQuery",
+      "subtitle": "Serverless WAL Logical Decoding (`pgoutput`) -> `europe-west4` Stream -> BigQuery `Merge` Table (`0s` Staleness)",
+      "left_kicker": "LIVE VERIFIED LAB HIGHLIGHTS",
+      "bullets": [
+        "Cloud SQL PostgreSQL 14.25 (`postgres-db`) with `cloudsql.logical_decoding=on`",
+        "Publication `test_publication` + logical slot `test_replication` (`pgoutput`)",
+        "Regional `europe-west4` profiles (`postgres-cp` -> `bigquery-cp`) & `10/10` validations",
+        "Verified `4`-row backfill + live `INSERT` / `UPDATE` / `DELETE` -> `6` final rows (`100/100`)"
+      ],
+      "pitfall_callout": "Derive your Datastream & BigQuery region from `default_zone` (`europe-west4-c` -> `europe-west4`) so Step 2 earns full `50/50`!",
+      "diagram_title": "END-TO-END CDC PIPELINE ARCHITECTURE (EUROPE-WEST4)",
+      "svg": "<svg viewBox=\"0 0 980 285\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Datastream PostgreSQL to BigQuery CDC Architecture\">\n    <defs>\n      <linearGradient id=\"pgGrad\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n        <stop offset=\"0%\" stop-color=\"#eff6ff\"/>\n        <stop offset=\"100%\" stop-color=\"#dbeafe\"/>\n      </linearGradient>\n      <linearGradient id=\"dsGrad\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n        <stop offset=\"0%\" stop-color=\"#ecfdf5\"/>\n        <stop offset=\"100%\" stop-color=\"#d1fae5\"/>\n      </linearGradient>\n      <linearGradient id=\"bqGrad\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n        <stop offset=\"0%\" stop-color=\"#fefce8\"/>\n        <stop offset=\"100%\" stop-color=\"#fef08a\"/>\n      </linearGradient>\n      <marker id=\"arrowBlue\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\">\n        <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#1d4ed8\"/>\n      </marker>\n      <marker id=\"arrowGreen\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\">\n        <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#047857\"/>\n      </marker>\n    </defs>\n\n    <!-- Source Box: Cloud SQL PostgreSQL 14 -->\n    <rect x=\"14\" y=\"18\" width=\"290\" height=\"246\" rx=\"10\" fill=\"url(#pgGrad)\" stroke=\"#2563eb\" stroke-width=\"2\"/>\n    <text x=\"28\" y=\"42\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#1e3a8a\">1. Cloud SQL for PostgreSQL 14.25</text>\n    <text x=\"28\" y=\"59\" font-family=\"Menlo, monospace\" font-size=\"10.5\" fill=\"#334155\">Instance: postgres-db (2 vCPU, 10 GB)</text>\n\n    <rect x=\"28\" y=\"72\" width=\"262\" height=\"52\" rx=\"6\" fill=\"#ffffff\" stroke=\"#93c5fd\" stroke-width=\"1.5\"/>\n    <text x=\"38\" y=\"91\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#0f172a\">Operational Table: test.example_table</text>\n    <text x=\"38\" y=\"108\" font-family=\"Menlo, monospace\" font-size=\"10\" fill=\"#475569\">PK: id SERIAL | REPLICA IDENTITY DEFAULT</text>\n\n    <rect x=\"28\" y=\"134\" width=\"262\" height=\"64\" rx=\"6\" fill=\"#ffffff\" stroke=\"#93c5fd\" stroke-width=\"1.5\"/>\n    <text x=\"38\" y=\"152\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#1d4ed8\">WAL Logical Decoding (pgoutput)</text>\n    <text x=\"38\" y=\"169\" font-family=\"Menlo, monospace\" font-size=\"10\" fill=\"#334155\">Flag: cloudsql.logical_decoding = on</text>\n    <text x=\"38\" y=\"185\" font-family=\"Menlo, monospace\" font-size=\"9\" fill=\"#334155\">Pub: test_publication | Slot: test_replication</text>\n\n    <rect x=\"28\" y=\"208\" width=\"262\" height=\"42\" rx=\"6\" fill=\"#eff6ff\" stroke=\"#60a5fa\" stroke-width=\"1.2\" stroke-dasharray=\"4,3\"/>\n    <text x=\"38\" y=\"225\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"10.5\" font-weight=\"bold\" fill=\"#1e40af\">Authorized Networks (5x /32 CIDRs)</text>\n    <text x=\"38\" y=\"241\" font-family=\"Menlo, monospace\" font-size=\"9.5\" fill=\"#475569\">34.91.152.13/32 .. 35.204.21.106/32 (ew4)</text>\n\n    <!-- Connector 1 -->\n    <line x1=\"306\" y1=\"98\" x2=\"366\" y2=\"98\" stroke=\"#1d4ed8\" stroke-width=\"2.4\" marker-end=\"url(#arrowBlue)\"/>\n    <text x=\"336\" y=\"89\" text-anchor=\"middle\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#1e40af\">Snapshot</text>\n    <line x1=\"306\" y1=\"166\" x2=\"366\" y2=\"166\" stroke=\"#1d4ed8\" stroke-width=\"2.4\" marker-end=\"url(#arrowBlue)\"/>\n    <text x=\"336\" y=\"157\" text-anchor=\"middle\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#1e40af\">WAL CDC</text>\n\n    <!-- Middle Box: Datastream -->\n    <rect x=\"370\" y=\"18\" width=\"276\" height=\"246\" rx=\"10\" fill=\"url(#dsGrad)\" stroke=\"#059669\" stroke-width=\"2\"/>\n    <text x=\"384\" y=\"42\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#065f46\">2. Datastream Serverless CDC</text>\n    <text x=\"384\" y=\"59\" font-family=\"Menlo, monospace\" font-size=\"10.5\" fill=\"#334155\">Region: europe-west4 (Netherlands)</text>\n\n    <rect x=\"384\" y=\"72\" width=\"248\" height=\"48\" rx=\"6\" fill=\"#ffffff\" stroke=\"#6ee7b7\" stroke-width=\"1.5\"/>\n    <text x=\"394\" y=\"90\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#0f172a\">Connection Profiles (ew4)</text>\n    <text x=\"394\" y=\"106\" font-family=\"Menlo, monospace\" font-size=\"10\" fill=\"#475569\">postgres-cp (IP Allowlist) &rarr; bigquery-cp</text>\n\n    <rect x=\"384\" y=\"130\" width=\"248\" height=\"72\" rx=\"6\" fill=\"#ffffff\" stroke=\"#6ee7b7\" stroke-width=\"1.5\"/>\n    <text x=\"394\" y=\"149\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#047857\">Stream: test-stream (Running)</text>\n    <text x=\"394\" y=\"166\" font-family=\"Menlo, monospace\" font-size=\"10\" fill=\"#334155\">&bull; Automatic Backfill (16 max conns)</text>\n    <text x=\"394\" y=\"182\" font-family=\"Menlo, monospace\" font-size=\"10\" fill=\"#334155\">&bull; Continuous CDC: INSERT/UPDATE/DELETE</text>\n    <text x=\"394\" y=\"196\" font-family=\"Menlo, monospace\" font-size=\"8.8\" fill=\"#065f46\">&bull; Scope: ONLY schema \"test\" (10/10 Validated)</text>\n\n    <rect x=\"384\" y=\"212\" width=\"248\" height=\"38\" rx=\"6\" fill=\"#dcfce7\" stroke=\"#34d399\" stroke-width=\"1.2\"/>\n    <text x=\"394\" y=\"235\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"10.5\" font-weight=\"bold\" fill=\"#065f46\">30 Events Processed &bull; 0 Unsupported</text>\n\n    <!-- Connector 2 -->\n    <line x1=\"648\" y1=\"142\" x2=\"708\" y2=\"142\" stroke=\"#047857\" stroke-width=\"2.6\" marker-end=\"url(#arrowGreen)\"/>\n    <text x=\"678\" y=\"128\" text-anchor=\"middle\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#065f46\">Write API</text>\n    <text x=\"678\" y=\"158\" text-anchor=\"middle\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"9.5\" fill=\"#047857\">Upsert Stream</text>\n\n    <!-- Destination Box: BigQuery -->\n    <rect x=\"712\" y=\"18\" width=\"254\" height=\"246\" rx=\"10\" fill=\"url(#bqGrad)\" stroke=\"#ca8a04\" stroke-width=\"2\"/>\n    <text x=\"726\" y=\"42\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#854d0e\">3. BigQuery Analytics</text>\n    <text x=\"726\" y=\"59\" font-family=\"Menlo, monospace\" font-size=\"10.5\" fill=\"#334155\">Dataset: test (europe-west4)</text>\n\n    <rect x=\"726\" y=\"72\" width=\"226\" height=\"62\" rx=\"6\" fill=\"#ffffff\" stroke=\"#facc15\" stroke-width=\"1.5\"/>\n    <text x=\"736\" y=\"91\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#0f172a\">Table: test.example_table</text>\n    <text x=\"736\" y=\"108\" font-family=\"Menlo, monospace\" font-size=\"9.8\" fill=\"#334155\">PRIMARY KEY (id) NOT ENFORCED</text>\n    <text x=\"736\" y=\"123\" font-family=\"Menlo, monospace\" font-size=\"9.8\" fill=\"#b45309\">Write Mode: Merge | Staleness: 0s</text>\n\n    <rect x=\"726\" y=\"144\" width=\"226\" height=\"58\" rx=\"6\" fill=\"#ffffff\" stroke=\"#facc15\" stroke-width=\"1.5\"/>\n    <text x=\"736\" y=\"162\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#854d0e\">CDC Provenance &amp; Watermark</text>\n    <text x=\"736\" y=\"178\" font-family=\"Menlo, monospace\" font-size=\"8.6\" fill=\"#475569\">datastream_metadata.{uuid,source_timestamp}</text>\n    <text x=\"736\" y=\"193\" font-family=\"Menlo, monospace\" font-size=\"9.5\" fill=\"#475569\">upsert_stream_apply_watermark</text>\n\n    <rect x=\"726\" y=\"212\" width=\"226\" height=\"38\" rx=\"6\" fill=\"#fef9c3\" stroke=\"#eab308\" stroke-width=\"1.2\"/>\n    <text x=\"736\" y=\"235\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"10.5\" font-weight=\"bold\" fill=\"#713f12\">4 Backfill &rarr; 6 Final CDC Rows</text>\n  </svg>",
+      "footer": "Temporary student project qwiklabs-gcp-00-75515b802353 \u00b7 Zero credentials exposed",
+      "score_badge": "VERIFIED: 100 / 100",
+      "duration": 8
+    },
+    {
+      "kind": "card",
+      "card_type": "pitfalls",
+      "kicker": "Critical Pitfalls to Avoid \u00b7 Part 1 of 2",
+      "title": "Four Setup Traps Observed in the 2026 Console",
+      "bullets": [
+        "Blank region placeholder (`europe-west4` vs `europe-west1`) caps Step 2 at 40/50",
+        "Cloud SQL 2026 defaults to PostgreSQL 18, Enterprise Plus, 8 vCPU, SSL-only",
+        "Cloud SQL Studio aborts slot creation if combined with writes",
+        "Datastream `postgres-cp` connectivity defaults to Private connectivity"
+      ],
+      "pitfalls": [
+        {
+          "trap": "Blank Region Placeholder (`europe-west4` Trap)",
+          "impact": "Wrong region lets CDC run technically, yet Step 2 caps at `40/50` (`90/100`).",
+          "avoid": "Match `default_zone` (`europe-west4-c` -> `europe-west4`) + allowlist 5 regional `/32` IPs."
+        },
+        {
+          "trap": "Cloud SQL 2026 Wizard Defaults",
+          "impact": "Defaults to `Enterprise Plus`, `PostgreSQL 18`, `8 vCPU`, `SSL-only`, strict password policy.",
+          "avoid": "Pick `Enterprise` -> `Sandbox`, `PostgreSQL 14`, `2 vCPU / 10 GB`, allow unencrypted."
+        },
+        {
+          "trap": "Studio Multi-Statement Slot Error",
+          "impact": "Combining `INSERT` + `PG_CREATE_LOGICAL_REPLICATION_SLOT` aborts the whole batch.",
+          "avoid": "Run DDL/DML + `CREATE PUBLICATION` first, then run slot creation alone."
+        },
+        {
+          "trap": "Connectivity Defaulting to `Private connectivity`",
+          "impact": "`postgres-cp` cannot reach Cloud SQL public IP without a VPC peering config.",
+          "avoid": "Explicitly switch Connectivity method to `IP allowlisting` on Step 3."
+        }
+      ],
+      "footer": "Every pitfall above was reproduced and resolved during live Trainer Prep #2341 testing",
+      "score_badge": "PITFALLS #1 - #4",
+      "duration": 8
+    },
+    {
+      "kind": "card",
+      "card_type": "pitfalls",
+      "kicker": "Critical Pitfalls to Avoid \u00b7 Part 2 of 2",
+      "title": "Three Stream & Schema Traps That Stall CDC",
+      "bullets": [
+        "Default 15-minute staleness hides CDC updates in BigQuery",
+        "Create & Start can leave test-stream in Not started status",
+        "Selecting all schemas or Apache Iceberg destination breaks validation"
+      ],
+      "pitfalls": [
+        {
+          "trap": "Forgetting `Staleness limit = 0 seconds`",
+          "impact": "Wizard defaults `max_staleness` to `15 minutes`, delaying BigQuery CDC visibility.",
+          "avoid": "Explicitly set `Staleness limit` to `0 seconds` on Step 5 (Configure destination)."
+        },
+        {
+          "trap": "`Create & Start` Leaving Stream `Not started`",
+          "impact": "Stream stays idle (`Not started`) and Step 2 stops at `40/50` asking to start it.",
+          "avoid": "Refresh Connection profiles / Streams lists and click `Start` explicitly."
+        },
+        {
+          "trap": "Replicating All Schemas Instead of Only `test`",
+          "impact": "Checking `information_schema` or `pg_catalog` fails validation or clutters BigQuery.",
+          "avoid": "Check ONLY the `test` schema (`1 schema`) under Objects to include."
+        },
+        {
+          "trap": "2026 `Apache Iceberg` Destination & Stale Dataset",
+          "impact": "`Apache Iceberg tables in BigQuery` sorts first; wrong-region `test` dataset fails.",
+          "avoid": "Select standard `BigQuery` and drop any prior wrong-region `test` schema first."
+        }
+      ],
+      "footer": "Follow all 7 pre-flight checks for a clean 100/100 run on the first attempt",
+      "score_badge": "PITFALLS #5 - #7",
+      "duration": 8
+    },
+    {
+      "kind": "card",
+      "kicker": "Task 1 \u00b7 Provision Cloud SQL for PostgreSQL",
+      "title": "Enable Logical Decoding & Regional Datastream IPs",
+      "left_kicker": "INSTANCE CONFIGURATION REQUIREMENTS",
+      "bullets": [
+        "Enable `sqladmin.googleapis.com` and create `postgres-db` (`POSTGRES_14`)",
+        "Size instance at `2 vCPU` / `10 GB RAM` (`Enterprise` Sandbox, Single zone)",
+        "Set database flag `cloudsql.logical_decoding=on` to expose WAL changes",
+        "Authorize all 5 `europe-west4` Datastream egress `/32` CIDRs on port `5432`"
+      ],
+      "code_title": "TASK 1 \u00b7 OFFICIAL GCLOUD CLI (EUROPE-WEST4 IPS)",
+      "code": "gcloud services enable sqladmin.googleapis.com\n\nDATASTREAM_IPS=\"34.91.152.13/32,35.204.79.99/32,\"\\\n\"34.90.129.65/32,34.90.22.40/32,35.204.21.106/32\"\n\ngcloud sql instances create postgres-db \\\n  --database-version=POSTGRES_14 \\\n  --cpu=2 --memory=10GB \\\n  --authorized-networks=${DATASTREAM_IPS} \\\n  --region=<REGION> --root-password=<ROOT_PASSWORD> \\\n  --database-flags=cloudsql.logical_decoding=on",
+      "footer": "Console fallback verified when Cloud Shell lacks active student credentials",
+      "score_badge": "SCORE: 0 / 100",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w01-cloud-sql-overview.png",
+      "kicker": "Task 1 \u00b7 Cloud SQL Instance Overview",
+      "caption": "Verified postgres-db running PostgreSQL 14.25 (Enterprise, 2 vCPU, 10 GB RAM, Single zone).",
+      "callouts": [
+        {
+          "box": [
+            0.155,
+            0.315,
+            0.67,
+            0.088
+          ],
+          "label": "PostgreSQL 14.25 | Enterprise | 2 vCPU, 10 GB",
+          "color": "green"
+        }
+      ],
+      "pitfall_banner": "Override 2026 defaults (PostgreSQL 18, Enterprise Plus, 8 vCPU, SSL-only) to match lab specs!",
+      "kpi_badges": [
+        "PostgreSQL 14.25",
+        "2 vCPU / 10 GB"
+      ],
+      "score_badge": "SCORE: 0 / 100",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w01b-cloud-sql-flag-decoding.png",
+      "kicker": "Task 1 \u00b7 Verify WAL Logical Decoding Flag",
+      "caption": "Under Configurations -> Flags and parameters, confirm cloudsql.logical_decoding = on.",
+      "callouts": [
+        {
+          "box": [
+            0.15,
+            0.618,
+            0.285,
+            0.12
+          ],
+          "label": "cloudsql.logical_decoding = on",
+          "color": "blue"
+        }
+      ],
+      "zoom": {
+        "cx": 0.3,
+        "cy": 0.67,
+        "scale": 1.55,
+        "mode": "in"
+      },
+      "kpi_badges": [
+        "WAL Decoding: ON"
+      ],
+      "score_badge": "SCORE: 0 / 100",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w02-cloud-sql-connections-ew4.png",
+      "kicker": "Task 1 \u00b7 Authorize europe-west4 Datastream IPs",
+      "caption": "Public IP 34.156.112.204:5432 authorizes all 5 europe-west4 /32 CIDRs with SSL-only disabled.",
+      "callouts": [
+        {
+          "box": [
+            0.335,
+            0.405,
+            0.29,
+            0.23
+          ],
+          "label": "5x europe-west4 Datastream /32 CIDRs",
+          "color": "green"
+        },
+        {
+          "box": [
+            0.16,
+            0.77,
+            0.27,
+            0.075
+          ],
+          "label": "SSL-only Disabled (Encryption: None)",
+          "color": "amber"
+        }
+      ],
+      "zoom": {
+        "cx": 0.38,
+        "cy": 0.55,
+        "scale": 1.42,
+        "mode": "in"
+      },
+      "pitfall_banner": "Match Datastream allowlist IPs to default_zone region (europe-west4) and append /32 in console!",
+      "kpi_badges": [
+        "5x ew4 /32 IPs",
+        "Port 5432"
+      ],
+      "score_badge": "SCORE: 0 / 100",
+      "duration": 8
+    },
+    {
+      "kind": "card",
+      "kicker": "Task 1 \u00b7 Seed Schema, Publication & Replication Slot",
+      "title": "Split DML Writes from Replication Slot Creation",
+      "left_kicker": "TWO-STEP STUDIO EXECUTION",
+      "bullets": [
+        "Batch 1: Create `test.example_table`, set `REPLICA IDENTITY DEFAULT`, insert 4 rows",
+        "Batch 1: Create `test_publication FOR ALL TABLES` + `ALTER USER POSTGRES WITH REPLICATION`",
+        "Batch 2 (Separate Query!): Run `PG_CREATE_LOGICAL_REPLICATION_SLOT('test_replication', 'pgoutput')`",
+        "Splitting avoids PostgreSQL's write-transaction restriction on slot creation"
+      ],
+      "code_title": "BATCH 1 (DDL/DML) + BATCH 2 (SEPARATE SLOT QUERY)",
+      "code": "-- Batch 1: Run schema, seed data & publication together\nCREATE SCHEMA IF NOT EXISTS test;\nCREATE TABLE IF NOT EXISTS test.example_table (\n  id SERIAL PRIMARY KEY, text_col VARCHAR(50),\n  int_col INT, date_col TIMESTAMP );\nALTER TABLE test.example_table REPLICA IDENTITY DEFAULT;\nCREATE PUBLICATION test_publication FOR ALL TABLES;\nALTER USER POSTGRES WITH REPLICATION;\n\n-- Batch 2: Run ALONE in a fresh execution!\nSELECT PG_CREATE_LOGICAL_REPLICATION_SLOT('test_replication', 'pgoutput');",
+      "footer": "Cloud SQL Studio wraps multi-statement editor runs inside an implicit SQL transaction",
+      "score_badge": "SCORE: 0 / 100",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "s03-slot-transaction-error.png",
+      "kicker": "Pitfall #3 Observed \u00b7 Multi-Statement Batch Abort",
+      "caption": "Running INSERT and PG_CREATE_LOGICAL_REPLICATION_SLOT together aborts; execute the slot alone.",
+      "callouts": [
+        {
+          "box": [
+            0.02,
+            0.54,
+            0.95,
+            0.1
+          ],
+          "label": "Observed Error: Slot Creation After Writes Aborted",
+          "color": "red"
+        }
+      ],
+      "pitfall_banner": "Clear the Studio editor after seeding rows and execute PG_CREATE_LOGICAL_REPLICATION_SLOT alone!",
+      "score_badge": "RECOVERY VERIFIED",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w03-cloud-sql-studio-slot.png",
+      "kicker": "Task 1 \u00b7 Verify Logical Replication Slot",
+      "caption": "Querying pg_replication_slots confirms test_replication (pgoutput, logical, LSN 0/54005D28) in 1.9 ms.",
+      "callouts": [
+        {
+          "box": [
+            0.212,
+            0.648,
+            0.76,
+            0.072
+          ],
+          "label": "test_replication | pgoutput | LSN 0/54005D28",
+          "color": "green"
+        }
+      ],
+      "zoom": {
+        "cx": 0.52,
+        "cy": 0.64,
+        "scale": 1.46,
+        "mode": "in"
+      },
+      "kpi_badges": [
+        "1.9 ms",
+        "Plugin: pgoutput"
+      ],
+      "score_badge": "SCORE: 0 / 100",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w04-cloud-sql-studio-four-rows.png",
+      "kicker": "Task 1 \u00b7 Verify Four Seeded PostgreSQL Rows",
+      "caption": "test.example_table holds 4 initial rows (hello, goodbye, name, other) in 1.6 ms.",
+      "callouts": [
+        {
+          "box": [
+            0.212,
+            0.648,
+            0.76,
+            0.175
+          ],
+          "label": "4 Seed Rows Ready for Backfill (1.6 ms)",
+          "color": "blue"
+        }
+      ],
+      "zoom": {
+        "cx": 0.5,
+        "cy": 0.68,
+        "scale": 1.44,
+        "mode": "in"
+      },
+      "kpi_badges": [
+        "1.6 ms",
+        "4 Source Rows"
+      ],
+      "score_badge": "SCORE: 0 / 100",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w09a-step1-50-points.png",
+      "kicker": "Activity Check \u00b7 Step 1 Passed (50 / 50)",
+      "caption": "Trainer Step 1 verified Cloud SQL, seed table, publication & slot: 50/50 points in 0.71 s!",
+      "kpi_badges": [
+        "Step 1: 50 / 50",
+        "0.713 s"
+      ],
+      "score_badge": "STEP 1: 50 / 100",
+      "duration": 6
+    },
+    {
+      "kind": "card",
+      "kicker": "Task 2 \u00b7 Regional Datastream Connection Profiles",
+      "title": "Create postgres-cp & bigquery-cp in europe-west4",
+      "bullets": [
+        "Select region `europe-west4 (Netherlands)` on BOTH profiles to match `default_zone`",
+        "Configure `postgres-cp`: IP `34.156.112.204`, port `5432`, user `postgres`, DB `postgres`",
+        "Set Encryption type = `None` and Connectivity method = `IP allowlisting`",
+        "Click `Run test` -> confirm `Test passed` -> create `bigquery-cp` in `europe-west4`"
+      ],
+      "pitfall_callout": "If a profile form stays stuck on `Creating...`, reload the Connection profiles list instead of clicking Create twice!",
+      "footer": "Both connection profiles must reside in the same region as the Datastream stream",
+      "score_badge": "STEP 1: 50 / 100",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w05-postgres-cp-test-passed-ew4.png",
+      "kicker": "Task 2 \u00b7 PostgreSQL Profile Connectivity Test",
+      "caption": "postgres-cp in europe-west4 passes live connectivity test over IP allowlisting.",
+      "callouts": [
+        {
+          "box": [
+            0.05,
+            0.342,
+            0.25,
+            0.078
+          ],
+          "label": "Connectivity: IP allowlisting",
+          "color": "amber"
+        },
+        {
+          "box": [
+            0.068,
+            0.552,
+            0.262,
+            0.068
+          ],
+          "label": "Connectivity Test Passed!",
+          "color": "green"
+        }
+      ],
+      "zoom": {
+        "cx": 0.24,
+        "cy": 0.48,
+        "scale": 1.45,
+        "mode": "in"
+      },
+      "pitfall_banner": "Connectivity method defaults to Private connectivity - switch explicitly to IP allowlisting!",
+      "kpi_badges": [
+        "IP Allowlisting",
+        "Test Passed"
+      ],
+      "score_badge": "STEP 1: 50 / 100",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w06-connection-profiles-ew4.png",
+      "kicker": "Task 2 \u00b7 Verified Connection Profiles in europe-west4",
+      "caption": "Both bigquery-cp and postgres-cp are active in europe-west4 (Netherlands) and attached to 1 stream.",
+      "callouts": [
+        {
+          "box": [
+            0.162,
+            0.28,
+            0.81,
+            0.105
+          ],
+          "label": "bigquery-cp + postgres-cp in europe-west4 (Netherlands)",
+          "color": "green"
+        }
+      ],
+      "zoom": {
+        "cx": 0.54,
+        "cy": 0.33,
+        "scale": 1.42,
+        "mode": "in"
+      },
+      "kpi_badges": [
+        "2 Profiles Active",
+        "europe-west4"
+      ],
+      "score_badge": "STEP 1: 50 / 100",
+      "duration": 7
+    },
+    {
+      "kind": "card",
+      "kicker": "Task 2 \u00b7 Configure & Validate Stream test-stream",
+      "title": "Scope to Schema test & Set 0-Second Staleness",
+      "bullets": [
+        "Stream ID `test-stream` in `europe-west4`: source `PostgreSQL` -> destination `BigQuery`",
+        "Source config: slot `test_replication`, publication `test_publication`, ONLY schema `test`",
+        "Destination config: `Region = europe-west4`, `Merge` mode, `Staleness limit = 0 seconds`",
+        "Click `Run validation` and verify all 10 pre-flight checks pass before launch"
+      ],
+      "pitfall_callout": "Watch the Destination dropdown: pick standard `BigQuery`, NOT `Apache Iceberg tables in BigQuery`!",
+      "footer": "Zero-second staleness ensures BigQuery merges uncompacted upsert rows immediately at query time",
+      "score_badge": "STEP 1: 50 / 100",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w07-stream-validation-ew4.png",
+      "kicker": "Task 2 \u00b7 Review Stream Configuration in europe-west4",
+      "caption": "Review summary confirms europe-west4, postgres-cp -> bigquery-cp, 1 schema, Automatic backfill & Merge.",
+      "callouts": [
+        {
+          "box": [
+            0.275,
+            0.365,
+            0.28,
+            0.042
+          ],
+          "label": "Region: europe-west4 (Netherlands)",
+          "color": "blue"
+        },
+        {
+          "box": [
+            0.275,
+            0.585,
+            0.28,
+            0.042
+          ],
+          "label": "Objects to include: 1 schema (test)",
+          "color": "amber"
+        }
+      ],
+      "zoom": {
+        "cx": 0.42,
+        "cy": 0.52,
+        "scale": 1.45,
+        "mode": "in"
+      },
+      "pitfall_banner": "Select ONLY the test schema - never check Select all rows (pg_catalog / information_schema)!",
+      "kpi_badges": [
+        "1 Schema (test)",
+        "Merge Mode"
+      ],
+      "score_badge": "STEP 1: 50 / 100",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "s07-stream-validation.png",
+      "kicker": "Task 2 \u00b7 All 10 Stream Pre-Flight Checks Validated",
+      "caption": "Validation run complete: connectivity, WAL decoding, slot, publication & BigQuery location all Validated.",
+      "kpi_badges": [
+        "10 / 10 Validated",
+        "Pre-Flight Green"
+      ],
+      "score_badge": "STEP 1: 50 / 100",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w08-stream-not-started-pitfall.png",
+      "kicker": "Pitfall #6 Observed \u00b7 Stream Left Not started",
+      "caption": "Right after Create & Start, test-stream appeared as Not started; select it and click Start explicitly.",
+      "callouts": [
+        {
+          "box": [
+            0.162,
+            0.312,
+            0.72,
+            0.055
+          ],
+          "label": "Pitfall #6: Created as Not started -> Click Start!",
+          "color": "red"
+        }
+      ],
+      "zoom": {
+        "cx": 0.44,
+        "cy": 0.33,
+        "scale": 1.5,
+        "mode": "in"
+      },
+      "pitfall_banner": "If Step 2 returns 40/50 asking to start test-stream, click Start and wait ~60s for Running!",
+      "kpi_badges": [
+        "Status: Not started",
+        "Click Start"
+      ],
+      "score_badge": "TRAP: 90 / 100",
+      "duration": 7
+    },
+    {
+      "kind": "card",
+      "kicker": "Live Score Upgrade \u00b7 Diagnostic Breakdown",
+      "title": "How Resolving Region & Start Upgraded 90 -> 100",
+      "bullets": [
+        "Attempt in `europe-west1`: `40/50` \u2014 checker looked for `bigquery-cp` in `europe-west4`",
+        "Created `bigquery-cp` in `europe-west4`: checker advanced to requesting `postgres-cp`",
+        "Created `postgres-cp` + `test-stream` (`Not started`): checker asked to start `test-stream`",
+        "Started `test-stream` -> `Running` in `europe-west4`: Step 2 awarded full `50/50` (`100/100`)!"
+      ],
+      "footer": "Trainer activity checks query exact regional resource paths derived from default_zone",
+      "score_badge": "UPGRADED: 100 / 100",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w09b-step2-50-points.png",
+      "kicker": "Activity Check \u00b7 Step 2 Passed (50 / 50 -> 100 / 100!)",
+      "caption": "Trainer Step 2 awarded full 50/50 points in 1.97 s \u2014 Total Verified Score: 100 / 100!",
+      "kpi_badges": [
+        "Step 2: 50 / 50",
+        "Total: 100 / 100"
+      ],
+      "score_badge": "VERIFIED: 100 / 100",
+      "duration": 6
+    },
+    {
+      "kind": "card",
+      "kicker": "Task 3 \u00b7 Verify Initial Backfill in BigQuery",
+      "title": "Query Replicated Snapshot & Provenance Metadata",
+      "left_kicker": "BACKFILL VERIFICATION NOTES",
+      "bullets": [
+        "Datastream dynamically creates dataset `test` and table `example_table` in `europe-west4`",
+        "Use a SQL editor query rather than table Preview (Preview can lag behind streaming writes)",
+        "Each row includes `datastream_metadata.uuid` and `source_timestamp` provenance",
+        "Measured job: `329 ms`, `1,992 slot-ms`, `0 B` billed from Storage Write API upsert buffer"
+      ],
+      "code_title": "TASK 3 \u00b7 BIGQUERY BACKFILL VERIFICATION SQL",
+      "code": "-- Query initial 4-row snapshot in europe-west4\nSELECT\n  id,\n  text_col,\n  int_col,\n  date_col,\n  datastream_metadata.uuid,\n  datastream_metadata.source_timestamp\nFROM test.example_table\nORDER BY id;",
+      "footer": "BigQuery serves uncompacted upsert buffer rows immediately because Staleness limit = 0 seconds",
+      "score_badge": "VERIFIED: 100 / 100",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w10-bigquery-initial-backfill-ew4.png",
+      "kicker": "Task 3 \u00b7 Four Backfilled Rows Verified in BigQuery",
+      "caption": "All 4 initial PostgreSQL rows appear in BigQuery europe-west4 (329 ms, 1,992 slot-ms).",
+      "callouts": [
+        {
+          "box": [
+            0.405,
+            0.655,
+            0.555,
+            0.175
+          ],
+          "label": "4 Backfilled Rows + datastream_metadata",
+          "color": "green"
+        }
+      ],
+      "zoom": {
+        "cx": 0.66,
+        "cy": 0.73,
+        "scale": 1.55,
+        "mode": "in_out"
+      },
+      "kpi_badges": [
+        "329 ms",
+        "1,992 slot-ms",
+        "4 Rows"
+      ],
+      "score_badge": "VERIFIED: 100 / 100",
+      "duration": 8
+    },
+    {
+      "kind": "card",
+      "kicker": "Task 4 \u00b7 Test Live Change Data Capture (CDC)",
+      "title": "Execute INSERT, UPDATE & DELETE on PostgreSQL",
+      "left_kicker": "EXPECTED NET MERGE OUTCOME",
+      "bullets": [
+        "`INSERT` 3 new rows: `id=5 ('abc', 0)`, `id=6 ('def', 1)`, `id=7 ('ghi', -987)`",
+        "`UPDATE` every row: `SET int_col = int_col * 2` (`1 -> 2`, `-987 -> -1974`, `2786 -> 5572`)",
+        "`DELETE` row `id=5` (`WHERE text_col = 'abc'`) in the same operational workload",
+        "Expected BigQuery Merge state: `6` final rows (`1, 2, 3, 4, 6, 7`) with doubled integers"
+      ],
+      "code_title": "TASK 4 \u00b7 POSTGRESQL CDC MUTATION BATCH",
+      "code": "INSERT INTO test.example_table (text_col, int_col, date_col) VALUES\n  ('abc', 0, '2022-10-01 00:00:00'),\n  ('def', 1, NULL),\n  ('ghi', -987, NOW());\n\nUPDATE test.example_table SET int_col = int_col * 2;\n\nDELETE FROM test.example_table WHERE text_col = 'abc';",
+      "footer": "PostgreSQL commits all 3 DML operations to WAL -> pgoutput streams net changes to Datastream",
+      "score_badge": "VERIFIED: 100 / 100",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w10b-cloud-sql-cdc-batch.png",
+      "kicker": "Task 4 \u00b7 Execute Source DML in Cloud SQL Studio",
+      "caption": "PostgreSQL executes INSERT (3 rows), UPDATE (int_col*2), and DELETE ('abc') in 4.1 ms.",
+      "callouts": [
+        {
+          "box": [
+            0.225,
+            0.245,
+            0.34,
+            0.2
+          ],
+          "label": "INSERT + UPDATE *2 + DELETE 'abc'",
+          "color": "blue"
+        },
+        {
+          "box": [
+            0.215,
+            0.65,
+            0.75,
+            0.06
+          ],
+          "label": "Statement Executed Successfully (4.1 ms)",
+          "color": "green"
+        }
+      ],
+      "zoom": {
+        "cx": 0.44,
+        "cy": 0.42,
+        "scale": 1.46,
+        "mode": "in"
+      },
+      "kpi_badges": [
+        "4.1 ms DML",
+        "WAL Emitted"
+      ],
+      "score_badge": "VERIFIED: 100 / 100",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w11-bigquery-cdc-six-rows-ew4.png",
+      "kicker": "Task 4 \u00b7 Replicated CDC State in BigQuery Studio",
+      "caption": "BigQuery reflects all CDC mutations: 6 final rows, 'abc' deleted, and every int_col doubled!",
+      "callouts": [
+        {
+          "box": [
+            0.33,
+            0.17,
+            0.24,
+            0.052
+          ],
+          "label": "Comment Bypasses 24h Result Cache",
+          "color": "blue"
+        },
+        {
+          "box": [
+            0.405,
+            0.655,
+            0.555,
+            0.225
+          ],
+          "label": "6 Final CDC Rows (IDs 1, 2, 3, 4, 6, 7)",
+          "color": "green"
+        }
+      ],
+      "pitfall_banner": "Add a unique SQL comment when re-running SELECT * so BigQuery does not return cached 4-row results!",
+      "kpi_badges": [
+        "6 Final Rows",
+        "id=5 Deleted"
+      ],
+      "score_badge": "VERIFIED: 100 / 100",
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w11-bigquery-cdc-six-rows-ew4.png",
+      "kicker": "Task 4 \u00b7 Inspect Doubled Values & CDC Provenance",
+      "caption": "Zooming into BigQuery results: goodbye=2, name=-1974, other=5572, def=2, ghi=-1974 (366 ms).",
+      "callouts": [
+        {
+          "box": [
+            0.42,
+            0.655,
+            0.54,
+            0.225
+          ],
+          "label": "Doubled int_col + source_timestamp 1796613239039",
+          "color": "purple"
+        }
+      ],
+      "zoom": {
+        "cx": 0.68,
+        "cy": 0.76,
+        "scale": 1.7,
+        "mode": "in"
+      },
+      "kpi_badges": [
+        "366 ms",
+        "1,934 slot-ms",
+        "CDC Verified"
+      ],
+      "score_badge": "VERIFIED: 100 / 100",
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w11b-bigquery-watermark-metadata-ew4.png",
+      "kicker": "Deep Dive \u00b7 BigQuery CDC Watermark & Primary Key DDL",
+      "caption": "INFORMATION_SCHEMA.TABLES exposes upsert_stream_apply_watermark & PRIMARY KEY (id) NOT ENFORCED.",
+      "callouts": [
+        {
+          "box": [
+            0.405,
+            0.655,
+            0.53,
+            0.18
+          ],
+          "label": "upsert_stream_apply_watermark + PK DDL",
+          "color": "green"
+        }
+      ],
+      "zoom": {
+        "cx": 0.66,
+        "cy": 0.73,
+        "scale": 1.62,
+        "mode": "in"
+      },
+      "kpi_badges": [
+        "PK Clustered",
+        "Watermark Tracked"
+      ],
+      "score_badge": "VERIFIED: 100 / 100",
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w12-stream-running-cdc-ew4.png",
+      "kicker": "Stream Audit \u00b7 Verified europe-west4 Properties",
+      "caption": "test-stream properties confirm europe-west4 (Netherlands), Staleness limit 0s, and Merge mode.",
+      "callouts": [
+        {
+          "box": [
+            0.05,
+            0.565,
+            0.39,
+            0.36
+          ],
+          "label": "europe-west4 | Merge | Staleness: 0 seconds",
+          "color": "blue"
+        }
+      ],
+      "zoom": {
+        "cx": 0.26,
+        "cy": 0.72,
+        "scale": 1.48,
+        "mode": "in"
+      },
+      "kpi_badges": [
+        "Staleness: 0s",
+        "Mode: Merge"
+      ],
+      "score_badge": "VERIFIED: 100 / 100",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w12b-stream-throughput-metrics-ew4.png",
+      "kicker": "Stream Telemetry \u00b7 Throughput & Zero Freshness Lag",
+      "caption": "Stream status Running: 30 total events processed, 0 unsupported events, 0s freshness lag.",
+      "callouts": [
+        {
+          "box": [
+            0.06,
+            0.455,
+            0.84,
+            0.14
+          ],
+          "label": "Running | 30 Events Processed | 0 Unsupported",
+          "color": "green"
+        }
+      ],
+      "zoom": {
+        "cx": 0.48,
+        "cy": 0.58,
+        "scale": 1.42,
+        "mode": "in"
+      },
+      "kpi_badges": [
+        "30 Events",
+        "0 Unsupported",
+        "0s Lag"
+      ],
+      "score_badge": "VERIFIED: 100 / 100",
+      "duration": 7
+    },
+    {
+      "kind": "card",
+      "card_type": "patterns",
+      "kicker": "Healthcare Data Engineering \u00b7 Northwell Health Context",
+      "title": "Production Design Patterns vs. Anti-Patterns",
+      "bullets": [
+        "Use WAL-based CDC Merge instead of nightly full-table JDBC dumps",
+        "Tune BigQuery max_staleness by clinical SLA (0s operational vs 5-15m BI)",
+        "Use Private Connectivity + Secret Manager + WAL slot lag alerts"
+      ],
+      "patterns": [
+        {
+          "good_title": "Log-Based WAL CDC (`pgoutput` + BigQuery `Merge`)",
+          "good_body": "Streams sequential WAL mutations asynchronously with near-zero OLTP locking and automatic hard-delete propagation for clinical ADT/orders.",
+          "bad_title": "Nightly Full-Table `SELECT *` Batch Dumps",
+          "bad_body": "Spikes Cloud SQL IOPS, misses intraday state transitions and deletes, and leaves clinical dashboards 12-24 hours stale."
+        },
+        {
+          "good_title": "SLA-Tuned `max_staleness` (`0s` vs `5-15m`)",
+          "good_body": "Reserve `0s` staleness for real-time bed/ED ops; use `5-15m` on high-churn analytical tables so queries scan pre-merged storage.",
+          "bad_title": "Blind `0s` Staleness on Every Petabyte Table",
+          "bad_body": "Forces every BI query to merge uncompacted upsert delta logs on the fly, multiplying `slot-ms` cost unnecessarily."
+        },
+        {
+          "good_title": "PSC + Secret Manager + Slot Lag Monitoring",
+          "good_body": "Routes PHI privately via PSC/VPC peering and alerts on `pg_replication_slots` WAL retention if a stream pauses.",
+          "bad_title": "Orphaned Replication Slots & Public IPs",
+          "bad_body": "Leaving an inactive `pgoutput` slot prevents PostgreSQL from recycling WAL segments until disk fills and writes halt!"
+        }
+      ],
+      "footer": "Enterprise guidance for clinical & operational PostgreSQL -> BigQuery pipelines",
+      "score_badge": "ARCHITECTURE PATTERNS",
+      "duration": 8
+    },
+    {
+      "kind": "card",
+      "card_type": "summary",
+      "kicker": "Walkthrough Complete \u00b7 Lab 02 Verified",
+      "title": "Lab 02 Executive Telemetry & Scorecard",
+      "kpis": [
+        {
+          "value": "100 / 100",
+          "label": "Trainer Score",
+          "sub": "Step 1: 50/50 \u00b7 Step 2: 50/50"
+        },
+        {
+          "value": "10 / 10",
+          "label": "Stream Checks",
+          "sub": "europe-west4 Validated"
+        },
+        {
+          "value": "329 ms",
+          "label": "Backfill Query",
+          "sub": "4 initial rows \u00b7 1,992 slot-ms"
+        },
+        {
+          "value": "366 ms",
+          "label": "CDC Merge Query",
+          "sub": "6 final rows \u00b7 1,934 slot-ms"
+        },
+        {
+          "value": "0 sec",
+          "label": "Staleness Limit",
+          "sub": "30 events \u00b7 0 unsupported"
+        }
+      ],
+      "bullets": [
+        "Derived `europe-west4` from `default_zone` and authorized all 5 regional `/32` Datastream IPs",
+        "Split Cloud SQL Studio `PG_CREATE_LOGICAL_REPLICATION_SLOT` execution to avoid write-transaction abort",
+        "Verified `Create & Start` recovery (`Start` -> `Running`) and live `INSERT` / `UPDATE` / `DELETE` CDC in BigQuery",
+        "Complete student HTML, 20-page PDF, widescreen Retina screenshots & MP4 validated with zero secrets"
+      ],
+      "footer": "Lab left running cleanly in qwiklabs-gcp-00-75515b802353 \u00b7 Ready for Dec 8, 2026 delivery",
+      "score_badge": "FINAL: 100 / 100",
+      "duration": 8
+    }
+  ]
+}

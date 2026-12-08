@@ -1,0 +1,893 @@
+{
+  "output": "lab05-walkthrough-enhanced.mp4",
+  "pdf": "lab05-walkthrough-student.pdf",
+  "lab_badge": "CPIDE LAB 05 \u00b7 2332",
+  "segments": [
+    {
+      "kind": "card",
+      "card_type": "architecture",
+      "kicker": "Serverless Spark ETL Architecture",
+      "title": "Use Managed Spark to Load BigQuery",
+      "subtitle": "Trainer Prep Lab `2332` (`CBL531`) \u2014 Ephemeral PySpark Avro-to-BigQuery pipeline in `europe-west1`",
+      "score_badge": "SCORE: 0 / 100",
+      "left_kicker": "PIPELINE OBJECTIVES & SCOPE",
+      "bullets": [
+        "Enable `Private Google Access` on regional `default` subnet for internal-only workers",
+        "Provision primary `gs://<PROJECT_ID>` and staging `gs://<PROJECT_ID>-bqtemp` buckets",
+        "Package open-source `dataproc-templates` into `dataproc_templates_distribution.egg`",
+        "Run Serverless Spark `Runtime 2.3` `GCSTOBIGQUERY` batch -> `loadavro.campaigns` (`10 rows`)"
+      ],
+      "diagram_title": "SERVERLESS SPARK 2.3 INGESTION ARCHITECTURE",
+      "svg": "<svg viewBox=\"0 0 900 420\" xmlns=\"http://www.w3.org/2000/svg\">\n  <defs>\n    <marker id=\"ab\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\">\n      <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#1d4ed8\"/>\n    </marker>\n    <marker id=\"aa\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\">\n      <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#d97706\"/>\n    </marker>\n    <marker id=\"ag\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\">\n      <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#15803d\"/>\n    </marker>\n  </defs>\n  <rect x=\"8\" y=\"8\" width=\"884\" height=\"404\" rx=\"14\" fill=\"#f8fafc\" stroke=\"#94a3b8\" stroke-width=\"2\" stroke-dasharray=\"7,5\"/>\n  <text x=\"26\" y=\"34\" font-family=\"Arial, sans-serif\" font-size=\"14\" font-weight=\"bold\" fill=\"#1e3a8a\">REGIONAL DATA PLANE (europe-west1)  &rarr;  SERVERLESS SPARK 2.3  &rarr;  BIGQUERY</text>\n\n  <!-- Row 1: VPC Subnet -> Primary GCS -> Managed Spark Batch -->\n  <rect x=\"26\" y=\"56\" width=\"248\" height=\"142\" rx=\"12\" fill=\"#eff6ff\" stroke=\"#2563eb\" stroke-width=\"2.2\"/>\n  <rect x=\"26\" y=\"56\" width=\"248\" height=\"32\" rx=\"10\" fill=\"#2563eb\"/>\n  <text x=\"150\" y=\"77\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"13.5\" font-weight=\"bold\" fill=\"#ffffff\">1. VPC Subnet (default)</text>\n  <text x=\"40\" y=\"108\" font-family=\"Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#1e3a8a\">europe-west1 \u2022 10.132.0.0/20</text>\n  <rect x=\"40\" y=\"120\" width=\"220\" height=\"28\" rx=\"6\" fill=\"#dcfce7\" stroke=\"#16a34a\" stroke-width=\"1.5\"/>\n  <text x=\"150\" y=\"139\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"12.5\" font-weight=\"bold\" fill=\"#166534\">Private Google Access = ON</text>\n  <text x=\"40\" y=\"172\" font-family=\"Arial, sans-serif\" font-size=\"11.5\" fill=\"#475569\">Internal-only Spark worker IPs</text>\n\n  <rect x=\"314\" y=\"56\" width=\"256\" height=\"142\" rx=\"12\" fill=\"#ffffff\" stroke=\"#0284c7\" stroke-width=\"2.2\"/>\n  <rect x=\"314\" y=\"56\" width=\"256\" height=\"32\" rx=\"10\" fill=\"#0284c7\"/>\n  <text x=\"442\" y=\"77\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"13.5\" font-weight=\"bold\" fill=\"#ffffff\">2. GCS Primary Bucket</text>\n  <text x=\"328\" y=\"108\" font-family=\"Menlo, monospace\" font-size=\"12\" font-weight=\"bold\" fill=\"#0369a1\">gs://&lt;PROJECT_ID&gt;/</text>\n  <text x=\"328\" y=\"130\" font-family=\"Arial, sans-serif\" font-size=\"12.5\" fill=\"#1e293b\">\u2022 campaigns.avro (1,067 B)</text>\n  <text x=\"328\" y=\"150\" font-family=\"Arial, sans-serif\" font-size=\"12.5\" fill=\"#1e293b\">\u2022 dependencies/main.py</text>\n  <text x=\"328\" y=\"170\" font-family=\"Arial, sans-serif\" font-size=\"12\" fill=\"#1e293b\">\u2022 dataproc_templates...egg (350 KB)</text>\n\n  <rect x=\"610\" y=\"56\" width=\"264\" height=\"142\" rx=\"12\" fill=\"#eef2ff\" stroke=\"#4f46e5\" stroke-width=\"2.4\"/>\n  <rect x=\"610\" y=\"56\" width=\"264\" height=\"32\" rx=\"10\" fill=\"#4f46e5\"/>\n  <text x=\"742\" y=\"77\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"13.5\" font-weight=\"bold\" fill=\"#ffffff\">3. Managed Spark Batch</text>\n  <text x=\"624\" y=\"108\" font-family=\"Arial, sans-serif\" font-size=\"12.5\" font-weight=\"bold\" fill=\"#312e81\">Runtime 2.3.45 \u2022 Spark 3.5.3</text>\n  <rect x=\"624\" y=\"118\" width=\"236\" height=\"26\" rx=\"5\" fill=\"#e0e7ff\" stroke=\"#6366f1\"/>\n  <text x=\"742\" y=\"136\" text-anchor=\"middle\" font-family=\"Menlo, monospace\" font-size=\"12\" font-weight=\"bold\" fill=\"#3730a3\">Template: GCSTOBIGQUERY</text>\n  <text x=\"624\" y=\"166\" font-family=\"Arial, sans-serif\" font-size=\"12\" fill=\"#1e293b\">0.198 DCU-hr \u2022 1m 37s \u2022 SUCCEEDED</text>\n\n  <line x1=\"274\" y1=\"127\" x2=\"308\" y2=\"127\" stroke=\"#1d4ed8\" stroke-width=\"2.8\" marker-end=\"url(#ab)\"/>\n  <line x1=\"570\" y1=\"127\" x2=\"604\" y2=\"127\" stroke=\"#1d4ed8\" stroke-width=\"2.8\" marker-end=\"url(#ab)\"/>\n\n  <!-- Downward connector from Spark Batch to -bqtemp -->\n  <path d=\"M 742 198 L 742 224 L 220 224 L 220 242\" fill=\"none\" stroke=\"#d97706\" stroke-width=\"2.8\" marker-end=\"url(#aa)\"/>\n\n  <!-- Row 2: GCS -bqtemp -> BigQuery Table -> Zero Idle VMs -->\n  <rect x=\"26\" y=\"248\" width=\"268\" height=\"140\" rx=\"12\" fill=\"#fffbeb\" stroke=\"#d97706\" stroke-width=\"2.2\"/>\n  <rect x=\"26\" y=\"248\" width=\"268\" height=\"32\" rx=\"10\" fill=\"#d97706\"/>\n  <text x=\"160\" y=\"269\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"13.5\" font-weight=\"bold\" fill=\"#ffffff\">4. GCS -bqtemp Staging</text>\n  <text x=\"40\" y=\"300\" font-family=\"Menlo, monospace\" font-size=\"12\" font-weight=\"bold\" fill=\"#b45309\">gs://&lt;PROJECT_ID&gt;-bqtemp</text>\n  <text x=\"40\" y=\"322\" font-family=\"Arial, sans-serif\" font-size=\"12.5\" fill=\"#334155\">Spark BigQuery Connector buffer</text>\n  <text x=\"40\" y=\"344\" font-family=\"Arial, sans-serif\" font-size=\"12\" fill=\"#78350f\">Auto-purged post-commit by</text>\n  <text x=\"40\" y=\"362\" font-family=\"Menlo, monospace\" font-size=\"11.5\" fill=\"#78350f\">IntermediateDataCleaner</text>\n\n  <rect x=\"334\" y=\"248\" width=\"268\" height=\"140\" rx=\"12\" fill=\"#f0fdf4\" stroke=\"#16a34a\" stroke-width=\"2.4\"/>\n  <rect x=\"334\" y=\"248\" width=\"268\" height=\"32\" rx=\"10\" fill=\"#16a34a\"/>\n  <text x=\"468\" y=\"269\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"13.5\" font-weight=\"bold\" fill=\"#ffffff\">5. BigQuery Destination</text>\n  <text x=\"348\" y=\"300\" font-family=\"Menlo, monospace\" font-size=\"12.5\" font-weight=\"bold\" fill=\"#166534\">loadavro.campaigns (US)</text>\n  <text x=\"348\" y=\"322\" font-family=\"Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#14532d\">\u2022 10 rows \u2022 7 inferred columns</text>\n  <text x=\"348\" y=\"344\" font-family=\"Arial, sans-serif\" font-size=\"12.5\" fill=\"#1e293b\">\u2022 694 B scanned \u2022 164 ms query</text>\n  <text x=\"348\" y=\"364\" font-family=\"Arial, sans-serif\" font-size=\"12\" fill=\"#15803d\">Self-describing Avro schema</text>\n\n  <rect x=\"642\" y=\"248\" width=\"232\" height=\"140\" rx=\"12\" fill=\"#ecfdf5\" stroke=\"#059669\" stroke-width=\"2.2\"/>\n  <rect x=\"642\" y=\"248\" width=\"232\" height=\"32\" rx=\"10\" fill=\"#059669\"/>\n  <text x=\"758\" y=\"269\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-size=\"13.5\" font-weight=\"bold\" fill=\"#ffffff\">6. Ephemeral Teardown</text>\n  <text x=\"656\" y=\"302\" font-family=\"Arial, sans-serif\" font-size=\"13.5\" font-weight=\"bold\" fill=\"#065f46\">Zero Idle Cluster VMs</text>\n  <text x=\"656\" y=\"324\" font-family=\"Arial, sans-serif\" font-size=\"12\" fill=\"#047857\">\u2022 exitCode 0 clean stop</text>\n  <text x=\"656\" y=\"344\" font-family=\"Arial, sans-serif\" font-size=\"12\" fill=\"#047857\">\u2022 All executors terminated</text>\n  <text x=\"656\" y=\"364\" font-family=\"Arial, sans-serif\" font-size=\"12\" fill=\"#047857\">\u2022 Storage &amp; BQ persist data</text>\n\n  <line x1=\"294\" y1=\"318\" x2=\"328\" y2=\"318\" stroke=\"#15803d\" stroke-width=\"2.8\" marker-end=\"url(#ag)\"/>\n  <line x1=\"602\" y1=\"318\" x2=\"636\" y2=\"318\" stroke=\"#15803d\" stroke-width=\"2.8\" marker-end=\"url(#ag)\"/>\n</svg>",
+      "footer": "Verified temporary student dry run \u2014 all 4 tasks & activity checks (100 / 100)",
+      "duration": 8
+    },
+    {
+      "kind": "card",
+      "card_type": "pitfalls",
+      "kicker": "Pre-Flight Engineering Guardrails",
+      "title": "6 Critical Pitfalls to Avoid in Lab 05",
+      "score_badge": "SCORE: 0 / 100",
+      "bullets": [
+        "Review all 6 networking, bucket, packaging, CLI separator, overwrite, and region pitfalls"
+      ],
+      "pitfalls": [
+        {
+          "trap": "Skipping `Private Google Access`",
+          "impact": "Serverless Spark workers have no external IPs; batch hangs reaching GCS/BigQuery.",
+          "avoid": "Enable `--enable-private-ip-google-access` on `default` in `<REGION>` (`europe-west1`)."
+        },
+        {
+          "trap": "Forgetting `-bqtemp` Staging Bucket",
+          "impact": "Spark BigQuery connector fails during intermediate Parquet/Avro write staging.",
+          "avoid": "Create `gs://<PROJECT_ID>-bqtemp` and pass `<PROJECT_ID>-bqtemp` to `temp.bucket.name`."
+        },
+        {
+          "trap": "Wrong Egg Path or Directory",
+          "impact": "Running `setup.py` outside `dataproc-templates/python` breaks `dataproc_templates` import.",
+          "avoid": "`cd ~/dataproc-templates/python` and build `dist/dataproc_templates_distribution.egg`."
+        },
+        {
+          "trap": "Missing `--` Argument Separator",
+          "impact": "`gcloud` rejects `--template=GCSTOBIGQUERY` as an unknown `gcloud` CLI flag.",
+          "avoid": "Put `gcloud` flags (`--version=2.3`, `--py-files`) BEFORE `--` and template args AFTER `--`."
+        },
+        {
+          "trap": "Blind `overwrite` Mode in Prod",
+          "impact": "`--gcs.bigquery.output.mode=overwrite` truncates existing target table rows on re-run.",
+          "avoid": "Keep `overwrite` for this lab, but use `append` + partitions for incremental loads."
+        },
+        {
+          "trap": "Cross-Region `US` vs `europe-west1`",
+          "impact": "`bq mk -d loadavro` defaults to `US` while buckets & Spark run in `europe-west1`.",
+          "avoid": "Keep official `bq mk -d` for lab grading; co-locate GCS, Spark & BQ in production."
+        }
+      ],
+      "footer": "Avoiding these 6 traps guarantees a first-submission SUCCEEDED Spark batch",
+      "duration": 10
+    },
+    {
+      "kind": "card",
+      "kicker": "Setup & Account Scope",
+      "title": "Verify Temporary Student Identity & Region",
+      "score_badge": "SCORE: 0 / 100",
+      "left_kicker": "SESSION ISOLATION CHECKLIST",
+      "bullets": [
+        "Sign in exclusively via the lab SSO link as `student-01-dc533212e42b@qwiklabs.net`",
+        "Confirm active project `qwiklabs-gcp-01-ebf0c42c614f` before touching resources",
+        "Pin `compute/region` to `europe-west1` (derived from `europe-west1-c`)"
+      ],
+      "pitfall_callout": "`authuser` indices can shift after browser reconnects (`authuser=8` -> `authuser=2`). Always verify `gcloud auth list` and the Console project badge first.",
+      "code_title": "CLOUD SHELL \u00b7 IDENTITY & REGION CHECK",
+      "code": "gcloud auth list\ngcloud config get-value project\ngcloud config set compute/region europe-west1\ngcloud config set compute/zone europe-west1-c\ngcloud compute zones describe europe-west1-c \\\n  --format=\"value(region)\"",
+      "footer": "Setup verified \u2014 Project qwiklabs-gcp-01-ebf0c42c614f in europe-west1",
+      "duration": 6
+    },
+    {
+      "kind": "screen",
+      "filename": "s01-cloud-shell-student.png",
+      "kicker": "Setup Verification \u00b7 Cloud Shell",
+      "score_badge": "SCORE: 0 / 100",
+      "caption": "Verified temporary student account, project qwiklabs-gcp-01-ebf0c42c614f, and region europe-west1.",
+      "kpi_badges": [
+        "europe-west1",
+        "Student Verified"
+      ],
+      "duration": 6
+    },
+    {
+      "kind": "card",
+      "kicker": "Task 1 \u00b7 Environment Configuration",
+      "title": "Enable Private Google Access, Dual Buckets & Dataset",
+      "score_badge": "SCORE: 0 / 100",
+      "left_kicker": "TASK 1 INFRASTRUCTURE",
+      "bullets": [
+        "Update regional `default` subnet with `--enable-private-ip-google-access`",
+        "Create `gs://<PROJECT_ID>` (primary) and `gs://<PROJECT_ID>-bqtemp` (connector staging)",
+        "Create destination BigQuery dataset `loadavro` via `bq mk -d loadavro`"
+      ],
+      "pitfall_callout": "Both Cloud Storage buckets must live in `europe-west1` alongside the Serverless Spark batch, and neither bucket can be omitted.",
+      "code_title": "TASK 1 \u00b7 NETWORK, BUCKETS & DATASET CLI",
+      "code": "gcloud compute networks subnets update default \\\n  --region=europe-west1 \\\n  --enable-private-ip-google-access\n\ngcloud storage buckets create gs://$PROJECT_ID \\\n  --project=$PROJECT_ID --location=europe-west1\ngcloud storage buckets create gs://$PROJECT_ID-bqtemp \\\n  --project=$PROJECT_ID --location=europe-west1\n\nbq mk -d loadavro",
+      "footer": "UI drift note: subnets update now prints Updated [resource URL] instead of completing silently",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w01-vpc-subnet-private-google-access.png",
+      "kicker": "Task 1 \u00b7 VPC Subnet Configuration",
+      "score_badge": "SCORE: 0 / 100",
+      "caption": "VPC Network -> Subnets -> default in europe-west1 (10.132.0.0/20) with Private Google Access On.",
+      "pitfall_banner": "Serverless Spark workers have no external IPs; skipping Private Google Access in europe-west1 stalls GCS/BQ calls!",
+      "kpi_badges": [
+        "10.132.0.0/20",
+        "PGA: ON"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.15,
+            0.312,
+            0.145,
+            0.064
+          ],
+          "color": "blue",
+          "label": "Region: europe-west1"
+        },
+        {
+          "box": [
+            0.15,
+            0.498,
+            0.545,
+            0.072
+          ],
+          "color": "blue",
+          "label": "Internal CIDR 10.132.0.0/20"
+        },
+        {
+          "box": [
+            0.15,
+            0.668,
+            0.165,
+            0.068
+          ],
+          "color": "green",
+          "label": "Private Google Access: On"
+        }
+      ],
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w01-vpc-subnet-private-google-access.png",
+      "kicker": "Task 1 \u00b7 Focal Inspection: Private Google Access",
+      "score_badge": "SCORE: 0 / 100",
+      "caption": "Zooming in: Private Google Access routes internal Spark executors privately to Cloud Storage and BigQuery.",
+      "kpi_badges": [
+        "No Public IPs",
+        "Private Backbone"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.15,
+            0.668,
+            0.165,
+            0.068
+          ],
+          "color": "green",
+          "label": "Verified: Private Google Access = On"
+        }
+      ],
+      "zoom": {
+        "cx": 0.27,
+        "cy": 0.66,
+        "scale": 1.65,
+        "mode": "in"
+      },
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w02-gcs-buckets-europe-west1.png",
+      "kicker": "Task 1 \u00b7 Regional Cloud Storage Buckets",
+      "score_badge": "SCORE: 0 / 100",
+      "caption": "Both primary and -bqtemp connector staging buckets provisioned in europe-west1.",
+      "pitfall_banner": "Never omit the second <PROJECT_ID>-bqtemp bucket - the Spark BigQuery connector requires dedicated write staging!",
+      "kpi_badges": [
+        "2 Lab Buckets",
+        "europe-west1"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.152,
+            0.285,
+            0.42,
+            0.082
+          ],
+          "color": "green",
+          "label": "Primary + -bqtemp Buckets in europe-west1"
+        }
+      ],
+      "zoom": {
+        "cx": 0.36,
+        "cy": 0.31,
+        "scale": 1.52,
+        "mode": "in"
+      },
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "s02-task1-network-buckets-dataset.png",
+      "kicker": "Task 1 \u00b7 CLI State Verification",
+      "score_badge": "SCORE: 0 / 100",
+      "caption": "CLI confirms privateIpGoogleAccess=True, two EUROPE-WEST1 buckets, and loadavro dataset in US.",
+      "pitfall_banner": "bq mk -d loadavro defaults to US while Spark runs in europe-west1; keep default here, but co-locate in production!",
+      "kpi_badges": [
+        "PGA=True",
+        "Dataset: loadavro"
+      ],
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "s03-activity-1.png",
+      "kicker": "Task 1 Checkpoint \u00b7 Assessment Completed",
+      "score_badge": "SCORE: 30 / 100",
+      "caption": "Activity Check 1 passed on first attempt (+30 points -> Score: 30 / 100).",
+      "kpi_badges": [
+        "+30 Points",
+        "Check 1 Passed"
+      ],
+      "duration": 5
+    },
+    {
+      "kind": "card",
+      "kicker": "Task 2 \u00b7 Download & Stage Lab Assets",
+      "title": "Upload campaigns.avro & Unpack Dataproc Templates",
+      "score_badge": "SCORE: 30 / 100",
+      "left_kicker": "TASK 2 ASSET PIPELINE",
+      "bullets": [
+        "Download `campaigns.avro` (`1,067 bytes`) and copy to `gs://<PROJECT_ID>/campaigns.avro`",
+        "Download `dataproc-templates.zip` (`22,294,152 bytes`) and unpack into Cloud Shell",
+        "Enter `~/dataproc-templates/python` and verify `main.py` + `setup.py` entrypoints"
+      ],
+      "pitfall_callout": "Current `gcloud storage cp` prints `Completed files 1/1` instead of older `gsutil` wording \u2014 confirm exact `1,067 bytes` object size.",
+      "code_title": "TASK 2 \u00b7 STAGE AVRO & UNPACK TEMPLATES",
+      "code": "cd ~\nwget https://storage.googleapis.com/cloud-training/\\\ndataengineering/lab_assets/idegc/campaigns.avro\ngcloud storage cp campaigns.avro gs://$PROJECT_ID\n\nwget https://storage.googleapis.com/cloud-training/\\\ndataengineering/lab_assets/idegc/dataproc-templates.zip\nunzip dataproc-templates.zip\ncd dataproc-templates/python",
+      "footer": "Avro embeds its own 7-column schema inside the 1,067-byte file header",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w03-gcs-primary-bucket-avro.png",
+      "kicker": "Task 2 \u00b7 Cloud Storage Browser: Primary Bucket",
+      "score_badge": "SCORE: 30 / 100",
+      "caption": "Inside gs://qwiklabs-gcp-01-ebf0c42c614f/ (europe-west1) showing staged campaigns.avro and dependencies/.",
+      "kpi_badges": [
+        "campaigns.avro",
+        "1,067 Bytes"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.152,
+            0.155,
+            0.295,
+            0.105
+          ],
+          "color": "blue",
+          "label": "Primary Bucket (europe-west1)"
+        },
+        {
+          "box": [
+            0.345,
+            0.53,
+            0.425,
+            0.078
+          ],
+          "color": "green",
+          "label": "campaigns.avro + dependencies/"
+        }
+      ],
+      "zoom": {
+        "cx": 0.48,
+        "cy": 0.54,
+        "scale": 1.5,
+        "mode": "in"
+      },
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "s04-task2-assets.png",
+      "kicker": "Task 2 \u00b7 Exact Byte & Entrypoint Verification",
+      "score_badge": "SCORE: 30 / 100",
+      "caption": "Verified 1067 bytes Avro, 22294152 bytes templates ZIP, and TEMPLATE_FILES_PRESENT in dataproc-templates/python.",
+      "kpi_badges": [
+        "1067 B Avro",
+        "22.29 MB ZIP"
+      ],
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "s05-activity-2.png",
+      "kicker": "Task 2 Checkpoint \u00b7 Assessment Completed",
+      "score_badge": "SCORE: 50 / 100",
+      "caption": "Activity Check 2 passed (+20 points -> running total 50 / 100).",
+      "kpi_badges": [
+        "+20 Points",
+        "50 / 100"
+      ],
+      "duration": 5
+    },
+    {
+      "kind": "card",
+      "kicker": "Task 3A \u00b7 Package PySpark Dependencies",
+      "title": "Build dataproc_templates_distribution.egg",
+      "score_badge": "SCORE: 50 / 100",
+      "left_kicker": "PYTHON EGG PACKAGING",
+      "bullets": [
+        "Run `python3 setup.py bdist_egg` inside `~/dataproc-templates/python`",
+        "Write exact output path `dist/dataproc_templates_distribution.egg` (`350.1 KB`)",
+        "Pure-Python egg runs cleanly across Cloud Shell Python 3.12 and Spark Runtime 2.3 (Python 3.11)"
+      ],
+      "pitfall_callout": "Running `setup.py` from `~` or `~/dataproc-templates` fails to package `dataproc_templates` and breaks `--py-files` on worker nodes!",
+      "code_title": "TASK 3A \u00b7 BUILD PYTHON EGG DISTRIBUTION",
+      "code": "cd ~/dataproc-templates/python\n\npython3 setup.py bdist_egg \\\n  --output=dist/dataproc_templates_distribution.egg\n\nls -lh dist/dataproc_templates_distribution.egg",
+      "footer": "Setuptools deprecation notices during bdist_egg are informational and non-blocking",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "s06-task3-egg-built.png",
+      "kicker": "Task 3A \u00b7 Cloud Shell Egg Distribution Build",
+      "score_badge": "SCORE: 50 / 100",
+      "caption": "Setuptools built and renamed dist/dataproc_templates_distribution.egg (342 KiB / 350.1 KB).",
+      "kpi_badges": [
+        "342 KiB Egg",
+        "Build OK"
+      ],
+      "duration": 6
+    },
+    {
+      "kind": "screen",
+      "filename": "w04-gcs-staged-egg-main-py.png",
+      "kicker": "Task 3A \u00b7 Staged Artifacts in gs://<PROJECT_ID>/dependencies/",
+      "score_badge": "SCORE: 50 / 100",
+      "caption": "Cloud Storage dependencies/ prefix holds staged dataproc_templates_distribution.egg (350.1 KB) and main.py (6.8 KB).",
+      "pitfall_banner": "Verify dist/dataproc_templates_distribution.egg matches --py-files before submission so executors import GCSTOBIGQUERY!",
+      "kpi_badges": [
+        "main.py 6.8 KB",
+        ".egg 350.1 KB"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.35,
+            0.352,
+            0.265,
+            0.04
+          ],
+          "color": "blue",
+          "label": "gs://.../dependencies"
+        },
+        {
+          "box": [
+            0.345,
+            0.528,
+            0.435,
+            0.08
+          ],
+          "color": "green",
+          "label": "Staged .egg + main.py Entrypoint"
+        }
+      ],
+      "zoom": {
+        "cx": 0.5,
+        "cy": 0.54,
+        "scale": 1.55,
+        "mode": "in"
+      },
+      "duration": 8
+    },
+    {
+      "kind": "card",
+      "kicker": "Task 3B \u00b7 Submit Serverless Spark Batch",
+      "title": "Execute GCSTOBIGQUERY on Managed Spark Runtime 2.3",
+      "score_badge": "SCORE: 50 / 100",
+      "left_kicker": "RUNTIME 2.3 SPECIFICATION",
+      "bullets": [
+        "Runtime `2.3.45` provides Spark `3.5.3`, Python `3.11`, Scala `2.13`, and local `spark-avro.jar`",
+        "Pin Scala 2.13 BigQuery connector `spark-bigquery-with-dependencies_2.13-0.42.3.jar`",
+        "Enable `--gcs.bigquery.input.inferschema=true` and stage writes via `<PROJECT_ID>-bqtemp`"
+      ],
+      "pitfall_callout": "CRITICAL: Keep `--` between `gcloud` flags (`--labels=...`) and template flags (`--template=GCSTOBIGQUERY`)!",
+      "code_title": "TASK 3B \u00b7 GCLOUD DATAPROC BATCHES SUBMIT PYSPARK",
+      "code": "gcloud dataproc batches submit pyspark main.py \\\n  --version=2.3 --region=europe-west1 --project=$PROJECT_ID \\\n  --deps-bucket=gs://$PROJECT_ID \\\n  --py-files=dist/dataproc_templates_distribution.egg \\\n  --jars=file:///usr/lib/spark/connector/spark-avro.jar \\\n  --properties=dataproc.sparkBqConnector.uri=gs://spark-lib/bigquery/spark-bigquery-with-dependencies_2.13-0.42.3.jar \\\n  --labels=job_type=dataproc_template \\\n  -- \\\n  --template=GCSTOBIGQUERY --gcs.bigquery.input.format=avro \\\n  --gcs.bigquery.input.location=gs://$PROJECT_ID \\\n  --gcs.bigquery.input.inferschema=true \\\n  --gcs.bigquery.output.dataset=loadavro --gcs.bigquery.output.table=campaigns \\\n  --gcs.bigquery.output.mode=overwrite \\\n  --gcs.bigquery.temp.bucket.name=$PROJECT_ID-bqtemp",
+      "footer": "First submission succeeded \u2014 Batch ID dbbc25ecf2f44070b27f5882d60bb886 (112s CLI wall time)",
+      "duration": 9
+    },
+    {
+      "kind": "screen",
+      "filename": "w05-spark-batches-succeeded.png",
+      "kicker": "Task 3B \u00b7 Managed Apache Spark -> Batches",
+      "score_badge": "SCORE: 50 / 100",
+      "caption": "Serverless PySpark batch dbbc25ecf2f44070b27f5882d60bb886 in europe-west1 reached Succeeded on Runtime 2.3.45.",
+      "kpi_badges": [
+        "Runtime 2.3.45",
+        "1 min 37 sec",
+        "Succeeded"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.165,
+            0.312,
+            0.625,
+            0.072
+          ],
+          "color": "green",
+          "label": "Serverless Batch dbbc25ecf2f44070b27f5882d60bb886: Succeeded (1m 37s)"
+        }
+      ],
+      "zoom": {
+        "cx": 0.46,
+        "cy": 0.35,
+        "scale": 1.52,
+        "mode": "in"
+      },
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w06-spark-batch-details-args.png",
+      "kicker": "Task 3B \u00b7 Batch Summary & Serverless DCU Telemetry",
+      "score_badge": "SCORE: 50 / 100",
+      "caption": "Batch Summary confirms student creator, 0.198 DCU-hours, 0.028 GB-months shuffle, and Runtime 2.3.45.",
+      "pitfall_banner": "gcloud flags (--version, --py-files) must precede -- while --template=GCSTOBIGQUERY args follow --!",
+      "kpi_badges": [
+        "0.198 DCU-hr",
+        "Runtime 2.3.45"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.153,
+            0.21,
+            0.47,
+            0.105
+          ],
+          "color": "green",
+          "label": "Succeeded | 1 min 37 sec | Student Creator"
+        },
+        {
+          "box": [
+            0.153,
+            0.525,
+            0.235,
+            0.125
+          ],
+          "color": "blue",
+          "label": "0.198 DCU-hours | Runtime 2.3.45"
+        }
+      ],
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w06-spark-batch-details-args.png",
+      "kicker": "Task 3B \u00b7 Focal Inspection: Template Arguments & Egg",
+      "score_badge": "SCORE: 50 / 100",
+      "caption": "Zooming into Main python file, GCSTOBIGQUERY arguments, spark-avro.jar, and dataproc_templates_distribution.egg.",
+      "pitfall_banner": "output.mode=overwrite truncates target tables on re-run - switch to append for production incremental pipelines!",
+      "kpi_badges": [
+        "GCSTOBIGQUERY",
+        "inferschema=true"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.153,
+            0.68,
+            0.785,
+            0.155
+          ],
+          "color": "amber",
+          "label": "main.py + GCSTOBIGQUERY Args + .egg Dependency"
+        }
+      ],
+      "zoom": {
+        "cx": 0.48,
+        "cy": 0.74,
+        "scale": 1.36,
+        "mode": "in"
+      },
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w07-spark-batch-details-env-metrics.png",
+      "kicker": "Task 3B \u00b7 Serverless Executors & Connector Properties",
+      "score_badge": "SCORE: 50 / 100",
+      "caption": "4 vCPU / 9.38 GB driver & 2 executors with Autoscaling On and Scala 2.13 Spark BigQuery connector.",
+      "kpi_badges": [
+        "4 vCPU / 9.38 GB",
+        "2 Executors"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.153,
+            0.53,
+            0.255,
+            0.145
+          ],
+          "color": "blue",
+          "label": "Driver & Executors: 4 vCPU, 9.38 GB (Autoscaling On)"
+        },
+        {
+          "box": [
+            0.153,
+            0.875,
+            0.63,
+            0.115
+          ],
+          "color": "purple",
+          "label": "Scala 2.13 Spark BigQuery Connector 0.42.3"
+        }
+      ],
+      "zoom": {
+        "cx": 0.44,
+        "cy": 0.82,
+        "scale": 1.45,
+        "mode": "in"
+      },
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w08-spark-batch-logs.png",
+      "kicker": "Task 3B \u00b7 PySpark Output Logs & Ephemeral Teardown",
+      "score_badge": "SCORE: 50 / 100",
+      "caption": "Connector purges temporary -bqtemp staging path, SparkContext exits with code 0, and all executors shut down.",
+      "kpi_badges": [
+        "exitCode 0",
+        "-bqtemp Cleaned",
+        "0 Idle VMs"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.168,
+            0.618,
+            0.765,
+            0.088
+          ],
+          "color": "amber",
+          "label": "BigQueryWriteHelper: Cleaning -bqtemp Staging Path"
+        },
+        {
+          "box": [
+            0.168,
+            0.724,
+            0.34,
+            0.032
+          ],
+          "color": "green",
+          "label": "SparkContext Stopping with exitCode 0"
+        },
+        {
+          "box": [
+            0.168,
+            0.852,
+            0.44,
+            0.048
+          ],
+          "color": "blue",
+          "label": "Shutting Down All Serverless Executors"
+        }
+      ],
+      "zoom": {
+        "cx": 0.45,
+        "cy": 0.74,
+        "scale": 1.52,
+        "mode": "in"
+      },
+      "duration": 9
+    },
+    {
+      "kind": "screen",
+      "filename": "s07-task3-batch-succeeded.png",
+      "kicker": "Task 3B \u00b7 Cloud Shell Return Code & Wall Time",
+      "score_badge": "SCORE: 50 / 100",
+      "caption": "Verified CLI completion: BATCH_COMMAND_RC=0, BATCH_WALL_SECONDS=112, terminal state SUCCEEDED.",
+      "kpi_badges": [
+        "RC=0",
+        "112s Wall Time"
+      ],
+      "duration": 6
+    },
+    {
+      "kind": "screen",
+      "filename": "s08-activity-3.png",
+      "kicker": "Task 3 Checkpoint \u00b7 Assessment Completed",
+      "score_badge": "SCORE: 80 / 100",
+      "caption": "Activity Check 3 passed (+30 points -> running total 80 / 100).",
+      "kpi_badges": [
+        "+30 Points",
+        "80 / 100"
+      ],
+      "duration": 5
+    },
+    {
+      "kind": "card",
+      "kicker": "Task 4 \u00b7 BigQuery Destination Verification",
+      "title": "Confirm Inferred Schema, All 10 Rows & Job Telemetry",
+      "score_badge": "SCORE: 80 / 100",
+      "left_kicker": "WAREHOUSE VALIDATION STEPS",
+      "bullets": [
+        "Inspect `loadavro.campaigns` Schema (7 Avro fields inferred automatically) & Details (`10 rows`, `694 B`)",
+        "Run `SELECT * FROM loadavro.campaigns ORDER BY id;` in BigQuery Studio and via `bq query`",
+        "Inspect Job Information (`694 B` processed, `10 MB` minimum billed, sub-200 ms latency)"
+      ],
+      "pitfall_callout": "`bq show -j` does NOT accept gcloud's `--format=\"value(...)\"` projection \u2014 use `--format=prettyjson` for CLI job telemetry!",
+      "code_title": "TASK 4 \u00b7 BIGQUERY SQL & JOB TELEMETRY",
+      "code": "SELECT * FROM loadavro.campaigns ORDER BY id;\n\n# CLI verification & job telemetry:\nbq query --use_legacy_sql=false \\\n  --job_id=cpide_lab05_verify_20261207 \\\n  \"SELECT * FROM \\`loadavro.campaigns\\`;\"\n\nbq show -j --format=prettyjson cpide_lab05_verify_20261207",
+      "footer": "Always validate row count, schema types, and values \u2014 not just batch SUCCEEDED status",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w09-bigquery-campaigns-schema.png",
+      "kicker": "Task 4 \u00b7 BigQuery Studio: Inferred Avro Schema",
+      "score_badge": "SCORE: 80 / 100",
+      "caption": "loadavro.campaigns Schema tab shows all 7 columns and STRING/INTEGER types inferred from campaigns.avro.",
+      "kpi_badges": [
+        "7 Avro Columns",
+        "Auto-Inferred"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.05,
+            0.455,
+            0.14,
+            0.065
+          ],
+          "color": "blue",
+          "label": "loadavro.campaigns"
+        },
+        {
+          "box": [
+            0.205,
+            0.302,
+            0.245,
+            0.298
+          ],
+          "color": "green",
+          "label": "7 Inferred Fields (created_at .. id)"
+        }
+      ],
+      "zoom": {
+        "cx": 0.32,
+        "cy": 0.44,
+        "scale": 1.55,
+        "mode": "in"
+      },
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w10-bigquery-campaigns-details.png",
+      "kicker": "Task 4 \u00b7 BigQuery Studio: Table Storage & Location Details",
+      "score_badge": "SCORE: 80 / 100",
+      "caption": "Details tab confirms Number of rows: 10, Total logical bytes: 694 B, and Data location: US.",
+      "pitfall_banner": "Notice Data location: US (from bq mk -d default); in Northwell production, match dataset region to Spark & GCS!",
+      "kpi_badges": [
+        "10 Rows",
+        "694 B Logical",
+        "US Location"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.205,
+            0.325,
+            0.32,
+            0.16
+          ],
+          "color": "blue",
+          "label": "Table ID & Data location: US"
+        },
+        {
+          "box": [
+            0.205,
+            0.74,
+            0.22,
+            0.145
+          ],
+          "color": "green",
+          "label": "10 Rows | 694 B Logical Bytes"
+        }
+      ],
+      "zoom": {
+        "cx": 0.34,
+        "cy": 0.76,
+        "scale": 1.5,
+        "mode": "in"
+      },
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w11-bigquery-query-results.png",
+      "kicker": "Task 4 \u00b7 BigQuery Studio: Verified 10-Row Query Results",
+      "score_badge": "SCORE: 80 / 100",
+      "caption": "SELECT * FROM loadavro.campaigns ORDER BY id returns all 10 campaign records (id 25 through 296).",
+      "kpi_badges": [
+        "1 - 10 of 10",
+        "694 B Validated"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.2,
+            0.172,
+            0.26,
+            0.22
+          ],
+          "color": "blue",
+          "label": "SQL Query + 694 B Validator"
+        },
+        {
+          "box": [
+            0.295,
+            0.515,
+            0.665,
+            0.355
+          ],
+          "color": "green",
+          "label": "All 10 Loaded Campaign Rows (id 25 .. 296)"
+        }
+      ],
+      "zoom": {
+        "cx": 0.63,
+        "cy": 0.66,
+        "scale": 1.38,
+        "mode": "in"
+      },
+      "duration": 9
+    },
+    {
+      "kind": "screen",
+      "filename": "w12-bigquery-query-job-info.png",
+      "kicker": "Task 4 \u00b7 BigQuery Studio: Interactive Job Telemetry",
+      "score_badge": "SCORE: 80 / 100",
+      "caption": "Job information confirms student user, 194 ms UI duration (164 ms CLI), 694 B processed, and 10 MB billed.",
+      "kpi_badges": [
+        "694 B Processed",
+        "10 MB Billed",
+        "16 Slot-ms"
+      ],
+      "callouts": [
+        {
+          "box": [
+            0.3,
+            0.71,
+            0.265,
+            0.06
+          ],
+          "color": "blue",
+          "label": "Student Identity & US Location"
+        },
+        {
+          "box": [
+            0.3,
+            0.852,
+            0.21,
+            0.12
+          ],
+          "color": "green",
+          "label": "194 ms | 694 B Processed | 10 MB Billed"
+        }
+      ],
+      "zoom": {
+        "cx": 0.43,
+        "cy": 0.84,
+        "scale": 1.55,
+        "mode": "in"
+      },
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "s11-activity-4.png",
+      "kicker": "Task 4 Checkpoint \u00b7 Final Assessment Completed",
+      "score_badge": "SCORE: 100 / 100",
+      "caption": "Activity Check 4 passed (+20 points -> Final Verified Score: 100 / 100)!",
+      "kpi_badges": [
+        "+20 Points",
+        "100 / 100"
+      ],
+      "duration": 5
+    },
+    {
+      "kind": "card",
+      "card_type": "patterns",
+      "kicker": "Enterprise Architecture Guidance",
+      "title": "Production Design Patterns vs. Anti-Patterns",
+      "score_badge": "SCORE: 100 / 100",
+      "bullets": [
+        "Compare ephemeral Serverless Spark batches, regional co-location, and isolated staging buckets against common anti-patterns"
+      ],
+      "patterns": [
+        {
+          "good_title": "Ephemeral Serverless Spark Batches (`Runtime 2.3`)",
+          "good_body": "Submit per-job PySpark batches (`0.198 DCU-hr`); compute scales automatically and drops to `0` idle VMs on exit.",
+          "bad_title": "Idle 24/7 Persistent Dataproc Clusters",
+          "bad_body": "Keeping long-lived master/worker VMs running between periodic BigQuery loads burns vCPU/RAM budget and drifts."
+        },
+        {
+          "good_title": "Co-Located Regional Storage, Spark & BigQuery",
+          "good_body": "Align GCS landing, `-bqtemp`, Managed Spark, and BigQuery dataset in one region (e.g., `us-east4`) for zero egress.",
+          "bad_title": "Cross-Region Staging to Default `US` Datasets",
+          "bad_body": "Letting `bq mk -d` default to `US` while Spark runs in `europe-west1` adds cross-region transfer latency and cost at scale."
+        },
+        {
+          "good_title": "Dedicated `-bqtemp` Bucket + 1-Day Lifecycle TTL",
+          "good_body": "Isolate connector buffers in `<PROJECT_ID>-bqtemp` with a TTL rule, and use `append`/partition loads for history.",
+          "bad_title": "Mixing Temp Buffers & Blind `overwrite` in Prod",
+          "bad_body": "Staging inside raw `*.avro` source buckets or leaving `output.mode=overwrite` risks recursive reads and data loss."
+        }
+      ],
+      "footer": "Apply these patterns when moving from classroom Avro files to clinical pipelines at scale",
+      "duration": 9
+    },
+    {
+      "kind": "card",
+      "card_type": "summary",
+      "kicker": "Walkthrough Complete \u00b7 Lab 2332 Verified",
+      "title": "Verified Telemetry & Final Scorecard",
+      "score_badge": "SCORE: 100 / 100",
+      "kpis": [
+        {
+          "value": "100 / 100",
+          "label": "Activity Score",
+          "sub": "30 + 20 + 30 + 20 pts"
+        },
+        {
+          "value": "1m 37s",
+          "label": "Spark Batch Runtime",
+          "sub": "112s total CLI wall time"
+        },
+        {
+          "value": "0.198",
+          "label": "DCU-Hours Billed",
+          "sub": "Runtime 2.3.45 Serverless"
+        },
+        {
+          "value": "10 Rows",
+          "label": "loadavro.campaigns",
+          "sub": "7 inferred Avro columns"
+        },
+        {
+          "value": "0 VMs",
+          "label": "Idle Cluster Compute",
+          "sub": "Executors shut down cleanly"
+        }
+      ],
+      "bullets": [
+        "Regional `default` subnet in `europe-west1` enabled `Private Google Access = On` for private worker routing",
+        "Staged `campaigns.avro` (`1,067 B`) and `dataproc_templates_distribution.egg` (`350.1 KB`) in `gs://<PROJECT_ID>`",
+        "Batch `dbbc25ecf2f44070b27f5882d60bb886` (`GCSTOBIGQUERY`) succeeded on first run (`RC=0`) via `-bqtemp`",
+        "BigQuery verified `10` campaign records, `694 B` logical scan, `10 MiB` minimum billed, and `100 / 100` score"
+      ],
+      "footer": "Lab 2332 remains active for student practice \u2014 zero credentials or secrets exposed",
+      "duration": 9
+    }
+  ]
+}

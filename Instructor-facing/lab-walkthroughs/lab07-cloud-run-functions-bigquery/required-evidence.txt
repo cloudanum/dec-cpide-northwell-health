@@ -1,0 +1,12 @@
+60/100
+185 ms
+694 B processed
+10 MB billed
+9 slot milliseconds
+NA - Video - Other
+Created table campaigns.
+Please deploy the function
+1323 index.js
+loadbigqueryfromavro-746985
+added 67 packages in 7s
+No optional challenge is present in the official lab text.

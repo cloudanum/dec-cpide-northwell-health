@@ -1,0 +1,543 @@
+{
+  "pdf": "lab01-walkthrough-student.pdf",
+  "output": "lab01-walkthrough-enhanced.mp4",
+  "lab_badge": "CPIDE · LAB 01 (#400)",
+  "score_badge": "SCORE: 0 / 40",
+  "segments": [
+    {
+      "kind": "card",
+      "card_type": "architecture",
+      "kicker": "MODULE 01 · BIGQUERY INGESTION ARCHITECTURE",
+      "title": "Loading Data into BigQuery",
+      "subtitle": "Bronze CSV & Cloud Storage batch ingestion -> Silver CTAS curation for Northwell Health analytics",
+      "left_kicker": "THREE VERIFIED INGESTION PATHS",
+      "bullets": [
+        "Task 1: Create `nyctaxi` dataset in `US` multi-region namespace",
+        "Task 2: Upload local CSV (`10,018 rows`, `1.23 MB`, `1,317 ms`)",
+        "Task 3: Append GCS batch (`+10,006 rows` -> `20,024 rows`, `2.46 MB`)",
+        "Task 4: CTAS `january_trips` (`1,523 rows`, `191.86 KB` -> `12.8x` scan cut)"
+      ],
+      "pitfall_callout": "Batch CSV & GCS loads into BigQuery are FREE (`0 B` billed), whereas on-demand SQL enforces a `10 MB` minimum per scanned table.",
+      "diagram_title": "VERIFIED BRONZE-TO-SILVER BIGQUERY PIPELINE",
+      "svg": "<svg viewBox='0 0 680 340' xmlns='http://www.w3.org/2000/svg'><defs><marker id='ab' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M 0 1 L 10 5 L 0 9 z' fill='#2563eb'/></marker><marker id='ag' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M 0 1 L 10 5 L 0 9 z' fill='#059669'/></marker></defs><rect x='14' y='24' width='196' height='124' rx='12' fill='#eff6ff' stroke='#3b82f6' stroke-width='2.5'/><text x='28' y='52' font-family='Arial' font-size='13' font-weight='800' fill='#1d4ed8'>1. LOCAL CSV UPLOAD</text><text x='28' y='77' font-family='Menlo,monospace' font-size='12.5' fill='#0f172a'>subset_1.csv</text><text x='28' y='103' font-family='Arial' font-size='15' font-weight='800' fill='#0369a1'>10,018 rows</text><text x='28' y='127' font-family='Arial' font-size='12' fill='#475569'>1.23 MB · 1,317 ms load</text><rect x='14' y='184' width='196' height='128' rx='12' fill='#fffbeb' stroke='#f59e0b' stroke-width='2.5'/><text x='28' y='212' font-family='Arial' font-size='13' font-weight='800' fill='#b45309'>2. GCS BATCH APPEND</text><text x='28' y='237' font-family='Menlo,monospace' font-size='12.5' fill='#0f172a'>subset_2.csv</text><text x='28' y='263' font-family='Arial' font-size='15' font-weight='800' fill='#b45309'>+10,006 rows</text><text x='28' y='287' font-family='Arial' font-size='12' fill='#78350f'>Append to table · 1,447 ms</text><path d='M 210 86 L 258 142' stroke='#2563eb' stroke-width='3' fill='none' marker-end='url(#ab)'/><path d='M 210 248 L 258 192' stroke='#2563eb' stroke-width='3' fill='none' marker-end='url(#ab)'/><rect x='264' y='88' width='192' height='162' rx='14' fill='#f0f9ff' stroke='#0284c7' stroke-width='2.8'/><rect x='278' y='102' width='108' height='22' rx='5' fill='#0284c7'/><text x='286' y='117' font-family='Arial' font-size='11' font-weight='800' fill='#fff'>BRONZE TABLE</text><text x='278' y='146' font-family='Menlo,monospace' font-size='14' font-weight='700' fill='#0f172a'>nyctaxi.2018trips</text><text x='278' y='174' font-family='Arial' font-size='16' font-weight='800' fill='#0369a1'>20,024 rows</text><text x='278' y='198' font-family='Arial' font-size='13' fill='#334155'>2.46 MB logical (US)</text><text x='278' y='222' font-family='Arial' font-size='12' fill='#475569'>Top fares: 300, 275, 200</text><path d='M 456 169 L 496 169' stroke='#059669' stroke-width='3' fill='none' marker-end='url(#ag)'/><rect x='502' y='44' width='166' height='250' rx='14' fill='#ecfdf5' stroke='#059669' stroke-width='2.8'/><rect x='516' y='58' width='104' height='22' rx='5' fill='#059669'/><text x='524' y='73' font-family='Arial' font-size='11' font-weight='800' fill='#fff'>SILVER CTAS</text><text x='516' y='102' font-family='Menlo,monospace' font-size='13' font-weight='700' fill='#0f172a'>january_trips</text><text x='516' y='130' font-family='Arial' font-size='16' font-weight='800' fill='#047857'>1,523 rows</text><text x='516' y='153' font-family='Arial' font-size='13' font-weight='700' fill='#065f46'>191.86 KB (12.8x cut)</text><line x1='516' y1='174' x2='652' y2='174' stroke='#6ee7b7' stroke-width='1.5'/><text x='516' y='198' font-family='Arial' font-size='12' font-weight='800' fill='#312e81'>LONGEST JAN TRIP</text><text x='516' y='226' font-family='Arial' font-size='20' font-weight='800' fill='#1e1b4b'>28.04 miles</text><text x='516' y='250' font-family='Arial' font-size='12.5' fill='#334155'>6 pax · $64.56 total</text><text x='516' y='272' font-family='Arial' font-size='12' fill='#047857'>Query runtime: 195 ms</text></svg>",
+      "score_badge": "SCORE: 0 / 40",
+      "footer": "Live Dry-Run Telemetry · Temporary Student Account · December 2026",
+      "duration": 8
+    },
+    {
+      "kind": "card",
+      "card_type": "pitfalls",
+      "kicker": "PRE-FLIGHT BRIEFING · STUDENT SURVIVAL MATRIX",
+      "title": "6 Critical Pitfalls to Avoid in Lab 01",
+      "bullets": [
+        "Verify student account and US dataset region",
+        "Keep #standardSQL on line 1 and set Append to table on Task 3"
+      ],
+      "pitfalls": [
+        {
+          "trap": "Wrong Google Account / Project",
+          "impact": "Running in personal/corporate profile instead of `student-*@qwiklabs.net` scores `0 / 10`.",
+          "avoid": "Verify top-bar `qwiklabs-gcp-*` project picker and student avatar before Task 1."
+        },
+        {
+          "trap": "Flattening `#standardSQL` onto Line 1",
+          "impact": "`#` comments out the entire SQL statement; validator stays on `Type a query to get started`.",
+          "avoid": "Keep `#standardSQL` isolated on line 1 with a newline, or omit it in Studio."
+        },
+        {
+          "trap": "`--noreplace` vs. `Write if empty` UI Trap",
+          "impact": "Console defaults Write preference to `Write if empty`, failing Task 3 with `Already Exists`.",
+          "avoid": "Expand Advanced options and switch Write preference to `Append to table`."
+        },
+        {
+          "trap": "Entering `gs://` in Console GCS URI",
+          "impact": "Form stays locked on `Avro` format and hides the `Auto detect` schema checkbox.",
+          "avoid": "Enter `cloud-training/OCBL013/...csv` without `gs://` so CSV auto-validates."
+        },
+        {
+          "trap": "Cloud Shell `No credentialed accounts`",
+          "impact": "`bq load` aborts before launching a job if Cloud Shell loses student auth token.",
+          "avoid": "Login strictly as `student-*@qwiklabs.net` or run the identical Studio GCS Append."
+        },
+        {
+          "trap": "`10 MB` Minimum Billing & `FLOAT` Money",
+          "impact": "`191.86 KB` query bills `10 MB` min; autodetected `FLOAT` rounds healthcare currency.",
+          "avoid": "Use Table Preview (`0 B`) to inspect rows, and explicit `NUMERIC` for claims/billing."
+        }
+      ],
+      "score_badge": "6 PITFALLS FLAGGED",
+      "footer": "Every pitfall below is flagged live on the BigQuery Console stage before you click",
+      "duration": 10
+    },
+    {
+      "kind": "card",
+      "kicker": "ENVIRONMENT SETUP · ISOLATED LAB SCOPE",
+      "title": "Verify Student Identity & BigQuery Studio Layout",
+      "subtitle": "Confirm ephemeral credentials before creating datasets or running queries",
+      "bullets": [
+        "Sign in exclusively as `student-01-1afd2a1bfb63@qwiklabs.net` in project `qwiklabs-gcp-01-5cda83af8bd0`",
+        "Open `Navigation menu -> BigQuery` and expand the left `Explorer` resource tree",
+        "Close optional tutorial drawers so all 17 table columns and validators fit cleanly on screen"
+      ],
+      "pitfall_callout": "Never click `End Lab` while working — it permanently deletes the temporary GCP project and all tables.",
+      "score_badge": "SCORE: 0 / 40",
+      "footer": "Setup Verification · BigQuery Studio 2026 UI",
+      "duration": 6
+    },
+    {
+      "kind": "card",
+      "kicker": "TASK 1 OF 4 · CREATE DATASET NAMESPACE",
+      "title": "Create the nyctaxi Dataset in US Multi-Region",
+      "subtitle": "Establish the regional storage and IAM boundary for all Bronze and Silver tables",
+      "left_kicker": "TASK 1 EXECUTION STEPS",
+      "bullets": [
+        "Click the three-dot `View actions` menu next to `qwiklabs-gcp-*` -> `Create dataset`",
+        "Enter Dataset ID `nyctaxi` and keep Location type at `US (multiple regions in United States)`",
+        "Confirm `nyctaxi` appears under your project in the BigQuery Studio Explorer tree"
+      ],
+      "pitfall_callout": "Type `nyctaxi` into **Dataset ID**, not Project ID — and keep `US` location so Task 3 GCS loads match regions.",
+      "code_title": "EQUIVALENT PRODUCTION DDL (GOOGLE SQL)",
+      "code": "-- BigQuery Studio UI equivalent:\nCREATE SCHEMA IF NOT EXISTS `nyctaxi`\nOPTIONS (\n  location = 'US',\n  description = 'NYC Yellow Taxi Bronze & Silver tables'\n);",
+      "score_badge": "SCORE: 0 / 40",
+      "footer": "Task 1 Checkpoint Target · 10 Points",
+      "duration": 6
+    },
+    {
+      "kind": "screen",
+      "filename": "w01-bigquery-studio-nyctaxi.png",
+      "kicker": "TASK 1 · VERIFIED DATASET & STUDENT WORKSPACE",
+      "caption": "Project qwiklabs-gcp-01-5cda83af8bd0 -> nyctaxi dataset expanded in US multi-region.",
+      "score_badge": "SCORE: 0 / 40",
+      "kpi_badges": ["LOCATION: US", "DATASET: nyctaxi"],
+      "pitfall_banner": "Confirm top project pill is qwiklabs-gcp-* and avatar is student-*@qwiklabs.net before creating tables.",
+      "callouts": [
+        {"box": [0.105, 0.008, 0.142, 0.045], "label": "1. Lab Project ID", "color": "blue"},
+        {"box": [0.044, 0.445, 0.148, 0.125], "label": "2. nyctaxi Dataset Tree", "color": "green"},
+        {"box": [0.606, 0.158, 0.072, 0.040], "label": "3. + Create Table", "color": "amber"}
+      ],
+      "zoom": {"cx": 0.24, "cy": 0.34, "scale": 1.45, "mode": "in_out"},
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "s02-task1-activity-check.png",
+      "kicker": "CHECKPOINT 1 VERIFIED · +10 POINTS",
+      "caption": "Task 1 activity check passed in 0.98 s: Assessment completed! (10 / 40).",
+      "score_badge": "SCORE: 10 / 40",
+      "kpi_badges": ["+10 PTS", "0.98 s CHECK"],
+      "duration": 4.5
+    },
+    {
+      "kind": "card",
+      "kicker": "TASK 2 OF 4 · LOCAL CSV UPLOAD (BATCH 1)",
+      "title": "Upload Subset 1 CSV into nyctaxi.2018trips",
+      "subtitle": "Land the initial 10,018 NYC Yellow Taxi rows with automated schema inference",
+      "left_kicker": "UPLOAD CONFIGURATION",
+      "bullets": [
+        "Download `nyc_tlc_yellow_trips_2018_subset_1.csv` (`870,751 bytes`, header + `10,018 rows`)",
+        "Click `+ Create Table` -> Source: `Upload`, File format: `CSV`",
+        "Destination: Dataset `nyctaxi`, Table `2018trips` (`Native table`), check `Auto detect`"
+      ],
+      "pitfall_callout": "Local browser uploads suit small ad-hoc files (<100 MB); stage automated healthcare feeds in Cloud Storage.",
+      "code_title": "MEASURED SOURCE ARTIFACT (SUBSET 1)",
+      "code": "File:   nyc_tlc_yellow_trips_2018_subset_1.csv\nSize:   870,751 bytes (10,019 lines)\nRows:   10,018 trip records + 1 header row\nTarget: nyctaxi.2018trips (Native table)\nSchema: Auto detect -> 17 nullable columns",
+      "score_badge": "SCORE: 10 / 40",
+      "footer": "Task 2 Step 1 · Batch Load Jobs Are Free (0 B Billed)",
+      "duration": 6.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w02-create-table-upload-form.png",
+      "kicker": "TASK 2 · CREATE TABLE UPLOAD FORM",
+      "caption": "Source = Upload (CSV), Destination = nyctaxi.2018trips, and Schema = Auto detect enabled.",
+      "score_badge": "SCORE: 10 / 40",
+      "kpi_badges": ["10,018 ROWS", "FORMAT: CSV", "AUTO DETECT"],
+      "callouts": [
+        {"box": [0.323, 0.140, 0.655, 0.192], "label": "1. Upload subset_1.csv (CSV)", "color": "blue"},
+        {"box": [0.323, 0.455, 0.655, 0.165], "label": "2. Target: nyctaxi.2018trips", "color": "green"},
+        {"box": [0.323, 0.748, 0.185, 0.062], "label": "3. Auto detect checked", "color": "amber"}
+      ],
+      "zoom": {"cx": 0.56, "cy": 0.48, "scale": 1.45, "mode": "in"},
+      "duration": 7.5
+    },
+    {
+      "kind": "screen",
+      "filename": "s04-initial-load-details.png",
+      "kicker": "TASK 2 · INITIAL UPLOAD TELEMETRY",
+      "caption": "Batch 1 landed 10,018 rows (1.23 MB logical bytes) in 1,317 ms using 126 slot ms.",
+      "score_badge": "SCORE: 10 / 40",
+      "kpi_badges": ["10,018 ROWS", "1.23 MB", "1,317 ms LOAD"],
+      "duration": 6
+    },
+    {
+      "kind": "screen",
+      "filename": "w03-2018trips-schema.png",
+      "kicker": "TASK 2 · 17 AUTODETECTED COLUMNS",
+      "caption": "Autodetect inferred 6 INTEGER, 2 TIMESTAMP, 1 BOOLEAN, and 8 FLOAT columns.",
+      "score_badge": "SCORE: 10 / 40",
+      "kpi_badges": ["17 COLUMNS", "FLOAT64 vs NUMERIC"],
+      "pitfall_banner": "Autodetect maps fare/tip/total money columns to binary FLOAT - use exact NUMERIC in healthcare billing schemas!",
+      "callouts": [
+        {"box": [0.206, 0.300, 0.242, 0.615], "label": "17 Autodetected Fields", "color": "blue"},
+        {"box": [0.232, 0.598, 0.162, 0.288], "label": "Currency inferred as FLOAT", "color": "amber"}
+      ],
+      "zoom": {"cx": 0.34, "cy": 0.55, "scale": 1.50, "mode": "in"},
+      "duration": 7.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w05-2018trips-preview.png",
+      "kicker": "TASK 2 · ZERO-COST TABLE PREVIEW",
+      "caption": "Use the Preview tab to inspect rows at 0 bytes scanned instead of running SELECT *.",
+      "score_badge": "SCORE: 10 / 40",
+      "kpi_badges": ["0 BYTES BILLED", "PREVIEW TAB"],
+      "callouts": [
+        {"box": [0.298, 0.205, 0.045, 0.046], "label": "Free Preview Tab (0 B)", "color": "green"},
+        {"box": [0.203, 0.260, 0.778, 0.245], "label": "Verified NYC Yellow Taxi Rows", "color": "blue"}
+      ],
+      "zoom": {"cx": 0.48, "cy": 0.36, "scale": 1.45, "mode": "in_out"},
+      "duration": 6.5
+    },
+    {
+      "kind": "card",
+      "kicker": "TASK 2 SQL · TOP FIVE FARES & COMMENT RULE",
+      "title": "Query the Highest Fares Without Breaking #standardSQL",
+      "subtitle": "Always confirm the green pre-flight byte validator before clicking Run",
+      "left_kicker": "QUERY VALIDATION CHECKLIST",
+      "bullets": [
+        "Open a new `SQL query` tab (`+`) in BigQuery Studio",
+        "Keep `#standardSQL` isolated on Line 1 (or omit it — GoogleSQL is already default)",
+        "Verify the green byte estimate (`1.23 MB` pre-append / `2.46 MB` post-append), then click `Run`"
+      ],
+      "pitfall_callout": "If `#standardSQL` and `SELECT` collapse onto one line, `#` comments out your entire query!",
+      "code_title": "OFFICIAL TOP-5 FARE QUERY",
+      "code": "#standardSQL\nSELECT\n  *\nFROM\n  nyctaxi.2018trips\nORDER BY\n  fare_amount DESC\nLIMIT 5",
+      "score_badge": "SCORE: 10 / 40",
+      "footer": "Task 2 Step 7 · Pre-Flight Cost Validator",
+      "duration": 6.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w06-standardsql-pitfall.png",
+      "kicker": "PITFALL #2 GUARD · #standardSQL NEWLINE RULE",
+      "caption": "Keeping #standardSQL on line 1 preserves SQL syntax highlighting and the green validator.",
+      "score_badge": "SCORE: 10 / 40",
+      "kpi_badges": ["LINE 1: #standardSQL", "VALIDATOR READY"],
+      "pitfall_banner": "Never flatten #standardSQL onto the SELECT line - # turns the entire query into a single-line comment!",
+      "callouts": [
+        {"box": [0.210, 0.176, 0.155, 0.186], "label": "#standardSQL isolated on Line 1", "color": "amber"},
+        {"box": [0.300, 0.110, 0.048, 0.042], "label": "Toolbar Run Button", "color": "blue"}
+      ],
+      "zoom": {"cx": 0.32, "cy": 0.27, "scale": 1.60, "mode": "in"},
+      "duration": 7.5
+    },
+    {
+      "kind": "screen",
+      "filename": "s06-fare-query-validator.png",
+      "kicker": "TASK 2 · BATCH 1 QUERY VALIDATED (1.23 MB)",
+      "caption": "Initial 10,018-row query ran in 197 ms (1.23 MB processed, 10 MB billed; top fares 300, 150, 145, 140, 138).",
+      "score_badge": "SCORE: 10 / 40",
+      "kpi_badges": ["197 ms", "1.23 MB SCAN", "10 MB BILLED"],
+      "duration": 5.5
+    },
+    {
+      "kind": "screen",
+      "filename": "s09-task2-activity-check.png",
+      "kicker": "CHECKPOINT 2 VERIFIED · +10 POINTS",
+      "caption": "Task 2 activity check passed in 2.81 s: Assessment completed! (20 / 40).",
+      "score_badge": "SCORE: 20 / 40",
+      "kpi_badges": ["+10 PTS", "20 / 40 TOTAL"],
+      "duration": 4.5
+    },
+    {
+      "kind": "card",
+      "kicker": "TASK 3 OF 4 · CLOUD STORAGE BATCH APPEND",
+      "title": "Append Subset 2 from GCS Without Overwriting Batch 1",
+      "subtitle": "Understanding `--noreplace` (`WRITE_APPEND`) and handling Cloud Shell credential drift",
+      "left_kicker": "APPEND SEMANTICS",
+      "bullets": [
+        "Official CLI uses `bq load --source_format=CSV --autodetect --noreplace`",
+        "`--noreplace` means **APPEND** (`WRITE_APPEND`) — it does NOT mean 'skip loading'",
+        "Target table `nyctaxi.2018trips` must grow from `10,018` to `20,024 rows`"
+      ],
+      "pitfall_callout": "Omitting `--noreplace` or using `--replace` (`WRITE_TRUNCATE`) wipes out your first 10,018 rows!",
+      "code_title": "OFFICIAL CLOUD SHELL CLI COMMAND",
+      "code": "bq load \\\n  --source_format=CSV \\\n  --autodetect \\\n  --noreplace \\\n  nyctaxi.2018trips \\\n  gs://cloud-training/OCBL013/nyc_tlc_yellow_trips_2018_subset_2.csv",
+      "score_badge": "SCORE: 20 / 40",
+      "footer": "Task 3 · CLI Attempt & Live Tenant Recovery",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "s10-cloud-shell-auth-error.png",
+      "kicker": "PITFALL #5 OBSERVED · CLOUD SHELL CREDENTIAL TRAP",
+      "caption": "Live tenant Cloud Shell returned: No credentialed accounts. Never switch to a personal account!",
+      "score_badge": "SCORE: 20 / 40",
+      "kpi_badges": ["AUTH DRIFT OBSERVED", "SAFE RECOVERY"],
+      "pitfall_banner": "If Cloud Shell shows No credentialed accounts, use BigQuery Studio GCS Append (never personal credentials).",
+      "duration": 6.5
+    },
+    {
+      "kind": "card",
+      "kicker": "TASK 3 RECOVERY · NATIVE STUDIO GCS APPEND",
+      "title": "Equivalent BigQuery Studio Cloud Storage Append",
+      "subtitle": "Executes the exact same BigQuery batch load job with `WRITE_APPEND` semantics",
+      "left_kicker": "TWO UI SETTINGS THAT MUST BE EXACT",
+      "bullets": [
+        "Set Source = `Google Cloud Storage` and enter path **without** `gs://` so `CSV` auto-detects",
+        "Set Destination = `nyctaxi.2018trips` and enable `Auto detect`",
+        "Expand `Advanced options` and set `Write preference` = **`Append to table`**"
+      ],
+      "pitfall_callout": "Leaving Write preference on the default `Write if empty` (`WRITE_EMPTY`) fails with `Already Exists`!",
+      "code_title": "CONSOLE GCS APPEND MAPPING",
+      "code": "GCS URI (no gs://): cloud-training/OCBL013/nyc_tlc_yellow_trips_2018_subset_2.csv\nFile format:        CSV (auto-switches from Avro once URI validates)\nDestination:        nyctaxi.2018trips  |  Schema: Auto detect\nAdvanced options:   Write preference = Append to table (--noreplace)",
+      "score_badge": "SCORE: 20 / 40",
+      "footer": "100% Student-Scoped Recovery · Passes Checkpoint 3",
+      "duration": 6.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w09a-gcs-source-csv-validated.png",
+      "kicker": "PITFALL #4 GUARD · GCS URI WITHOUT gs:// PREFIX",
+      "caption": "Omitting gs:// validates the GCS CSV object, flips Avro -> CSV, and unlocks Auto detect.",
+      "score_badge": "SCORE: 20 / 40",
+      "kpi_badges": ["NO gs:// PREFIX", "CSV VALIDATED"],
+      "pitfall_banner": "Do not paste gs:// into the Console URI field - format stays stuck on Avro and hides Auto detect!",
+      "callouts": [
+        {"box": [0.323, 0.200, 0.655, 0.174], "label": "1. Green-checked URI (no gs://) -> CSV", "color": "green"},
+        {"box": [0.323, 0.583, 0.245, 0.270], "label": "2. nyctaxi.2018trips + Auto detect", "color": "blue"}
+      ],
+      "zoom": {"cx": 0.54, "cy": 0.30, "scale": 1.48, "mode": "in"},
+      "duration": 7.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w09-gcs-append-write-preference.png",
+      "kicker": "PITFALL #3 GUARD · WRITE PREFERENCE = APPEND TO TABLE",
+      "caption": "Under Advanced options, switch Write preference from Write if empty to Append to table.",
+      "score_badge": "SCORE: 20 / 40",
+      "kpi_badges": ["WRITE_APPEND", "1,447 ms LOAD"],
+      "pitfall_banner": "Default Write if empty fails on existing tables - explicitly select Append to table before Create table!",
+      "callouts": [
+        {"box": [0.323, 0.258, 0.285, 0.110], "label": "Write preference: Append to table", "color": "amber"},
+        {"box": [0.323, 0.555, 0.285, 0.185], "label": "CSV Comma & Quote Defaults", "color": "blue"}
+      ],
+      "zoom": {"cx": 0.48, "cy": 0.34, "scale": 1.60, "mode": "in"},
+      "duration": 8
+    },
+    {
+      "kind": "screen",
+      "filename": "w04-2018trips-details.png",
+      "kicker": "TASK 3 · POST-APPEND STORAGE VERIFIED (20,024 ROWS)",
+      "caption": "Batch 2 added 10,006 rows in 1,447 ms -> 20,024 total rows and 2.46 MB logical bytes (388.58 KB physical).",
+      "score_badge": "SCORE: 20 / 40",
+      "kpi_badges": ["20,024 ROWS", "2.46 MB LOGICAL", "6.3x COMPRESSED"],
+      "callouts": [
+        {"box": [0.208, 0.328, 0.296, 0.170], "label": "Table ID & US Location", "color": "blue"},
+        {"box": [0.208, 0.744, 0.215, 0.220], "label": "20,024 rows · 2.46 MB", "color": "green"}
+      ],
+      "zoom": {"cx": 0.34, "cy": 0.72, "scale": 1.52, "mode": "in"},
+      "duration": 7.5
+    },
+    {
+      "kind": "screen",
+      "filename": "s13-task3-activity-check.png",
+      "kicker": "CHECKPOINT 3 VERIFIED · +10 POINTS",
+      "caption": "Task 3 activity check passed in 1.65 s: Assessment completed! (30 / 40).",
+      "score_badge": "SCORE: 30 / 40",
+      "kpi_badges": ["+10 PTS", "30 / 40 TOTAL"],
+      "duration": 4.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w07-top-fares-results.png",
+      "kicker": "POST-APPEND COMPARISON · TOP FIVE FARES UPDATED",
+      "caption": "Re-running top-5 fares across 20,024 rows returns 300, 275, 200, 150, 150 (2.46 MB scanned).",
+      "score_badge": "SCORE: 30 / 40",
+      "kpi_badges": ["FARES: 300, 275, 200, 150, 150", "2.46 MB SCAN"],
+      "callouts": [
+        {"box": [0.202, 0.468, 0.170, 0.036], "label": "2.46 MB Validator (2x Batch 1)", "color": "green"},
+        {"box": [0.822, 0.654, 0.082, 0.194], "label": "Top Fares: 300..150", "color": "amber"}
+      ],
+      "zoom": {"cx": 0.68, "cy": 0.68, "scale": 1.50, "mode": "in"},
+      "duration": 7.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w08-top-fares-job-info.png",
+      "kicker": "JOB INFORMATION · BYTES PROCESSED VS. 10 MB MINIMUM",
+      "caption": "Job information confirms student user, 2.46 MB processed, and 10 MB on-demand minimum billed.",
+      "score_badge": "SCORE: 30 / 40",
+      "kpi_badges": ["2.46 MB PROCESSED", "10 MB MIN BILLED"],
+      "pitfall_banner": "On-demand queries enforce a 10 MB minimum charge per scanned table, even when scanning 2.46 MB.",
+      "callouts": [
+        {"box": [0.206, 0.686, 0.288, 0.235], "label": "2.46 MB Processed · 10 MB Billed", "color": "blue"}
+      ],
+      "zoom": {"cx": 0.36, "cy": 0.76, "scale": 1.55, "mode": "in"},
+      "duration": 7.5
+    },
+    {
+      "kind": "card",
+      "kicker": "TASK 4 OF 4 · SILVER TABLE CURATION WITH DDL (CTAS)",
+      "title": "Materialize nyctaxi.january_trips with CREATE TABLE AS SELECT",
+      "subtitle": "Extract January trips (`1,523 rows`) so downstream analysts scan `12.8x` less data",
+      "left_kicker": "CTAS ENGINEERING NOTES",
+      "bullets": [
+        "Filter `WHERE EXTRACT(Month FROM pickup_datetime) = 1` across `nyctaxi.2018trips`",
+        "CTAS scans `2.46 MB` once (`890 ms`, `1,135 slot ms`) to write a compact `191.86 KB` native table",
+        "Use `CREATE OR REPLACE TABLE` when iterating so reruns stay idempotent"
+      ],
+      "pitfall_callout": "Plain `CREATE TABLE` throws `Already Exists` on rerun; `CREATE OR REPLACE TABLE` makes transformation scripts idempotent.",
+      "code_title": "TASK 4 CTAS DDL (GOOGLE SQL)",
+      "code": "#standardSQL\nCREATE OR REPLACE TABLE\n  nyctaxi.january_trips AS\nSELECT\n  *\nFROM\n  nyctaxi.2018trips\nWHERE\n  EXTRACT(Month FROM pickup_datetime) = 1;",
+      "score_badge": "SCORE: 30 / 40",
+      "footer": "Task 4 Step 1 · Bronze -> Silver Table Materialization",
+      "duration": 7
+    },
+    {
+      "kind": "screen",
+      "filename": "w10-ctas-january-trips.png",
+      "kicker": "TASK 4 · IDEMPOTENT CTAS DDL IN STUDIO SPLIT VIEW",
+      "caption": "CTAS query validates at 2.46 MB and filters EXTRACT(Month FROM pickup_datetime) = 1.",
+      "score_badge": "SCORE: 30 / 40",
+      "kpi_badges": ["890 ms DDL", "2.46 MB SOURCE SCAN"],
+      "pitfall_banner": "Use CREATE OR REPLACE TABLE for repeatable transformations; plain CREATE TABLE fails if re-executed.",
+      "callouts": [
+        {"box": [0.208, 0.178, 0.235, 0.208], "label": "CTAS DDL (Month = 1)", "color": "blue"},
+        {"box": [0.605, 0.740, 0.222, 0.188], "label": "Result: 1,523 rows · 191.86 KB", "color": "green"}
+      ],
+      "zoom": {"cx": 0.34, "cy": 0.29, "scale": 1.52, "mode": "in"},
+      "duration": 7.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w10-ctas-january-trips.png",
+      "kicker": "TASK 4 · VERIFIED january_trips DETAILS (1,523 ROWS)",
+      "caption": "nyctaxi.january_trips stores 1,523 rows in 191.86 KB logical bytes (32.93 KB compressed physical).",
+      "score_badge": "SCORE: 30 / 40",
+      "kpi_badges": ["1,523 ROWS", "191.86 KB LOGICAL", "12.8x SMALLER"],
+      "callouts": [
+        {"box": [0.605, 0.325, 0.280, 0.165], "label": "Table: nyctaxi.january_trips (US)", "color": "blue"},
+        {"box": [0.605, 0.740, 0.222, 0.188], "label": "1,523 rows · 191.86 KB", "color": "green"}
+      ],
+      "zoom": {"cx": 0.72, "cy": 0.70, "scale": 1.52, "mode": "in"},
+      "duration": 7
+    },
+    {
+      "kind": "card",
+      "kicker": "TASK 4 ANALYTICS · VERIFY LONGEST JANUARY TRIP",
+      "title": "Query january_trips for Maximum Trip Distance",
+      "subtitle": "Demonstrating `191.86 KB` vs. `2.46 MB` scan reduction (`12.8x` smaller footprint)",
+      "left_kicker": "EXPECTED ANALYTICAL OUTPUT",
+      "bullets": [
+        "Order `nyctaxi.january_trips` by `trip_distance DESC LIMIT 1`",
+        "Pre-flight validator drops from `2.46 MB` down to **`191.86 KB`**",
+        "Winning trip: **`28.04 miles`** on `2018-01-11 09:30:17 UTC` (`6` passengers, `$64.56` total)"
+      ],
+      "code_title": "LONGEST JANUARY TRIP QUERY",
+      "code": "#standardSQL\nSELECT\n  *\nFROM\n  nyctaxi.january_trips\nORDER BY\n  trip_distance DESC\nLIMIT 1",
+      "score_badge": "SCORE: 30 / 40",
+      "footer": "Task 4 Step 3 · Silver Table Analytical Verification",
+      "duration": 6
+    },
+    {
+      "kind": "screen",
+      "filename": "w11-longest-january-trip.png",
+      "kicker": "TASK 4 · LONGEST JANUARY TRIP = 28.04 MILES",
+      "caption": "Validator confirms 191.86 KB scan; top row returns 28.04 miles (6 passengers, $52 fare, $64.56 total).",
+      "score_badge": "SCORE: 30 / 40",
+      "kpi_badges": ["28.04 MILES", "6 PASSENGERS", "$64.56 TOTAL"],
+      "callouts": [
+        {"box": [0.202, 0.468, 0.172, 0.036], "label": "191.86 KB Scan (12.8x Cut!)", "color": "green"},
+        {"box": [0.290, 0.655, 0.612, 0.070], "label": "2018-01-11 · 6 pax · 28.04 mi · $52 fare", "color": "amber"}
+      ],
+      "zoom": {"cx": 0.56, "cy": 0.62, "scale": 1.50, "mode": "in"},
+      "duration": 7.5
+    },
+    {
+      "kind": "screen",
+      "filename": "w12-longest-january-job-info.png",
+      "kicker": "TASK 4 · 12.8x SCAN REDUCTION IN JOB INFORMATION",
+      "caption": "Bytes processed dropped from 2.46 MB to 191.86 KB (10 slot ms; 10 MB on-demand minimum billed).",
+      "score_badge": "SCORE: 30 / 40",
+      "kpi_badges": ["191.86 KB PROCESSED", "12.8x REDUCTION", "10 SLOT MS"],
+      "callouts": [
+        {"box": [0.206, 0.686, 0.288, 0.235], "label": "191.86 KB Processed · 10 MB Min Billed", "color": "green"}
+      ],
+      "zoom": {"cx": 0.36, "cy": 0.76, "scale": 1.58, "mode": "in"},
+      "duration": 7.5
+    },
+    {
+      "kind": "screen",
+      "filename": "s19-task4-activity-check.png",
+      "kicker": "CHECKPOINT 4 VERIFIED · +10 POINTS",
+      "caption": "Task 4 activity check passed in 1.58 s: Assessment completed! (40 / 40).",
+      "score_badge": "SCORE: 40 / 40",
+      "kpi_badges": ["+10 PTS", "40 / 40 COMPLETE"],
+      "duration": 4.5
+    },
+    {
+      "kind": "screen",
+      "filename": "s20-score-40-of-40.png",
+      "kicker": "ALL FOUR CHECKPOINTS PASSED · 40 / 40",
+      "caption": "Verified final assessment score across Dataset, CSV Upload, GCS Append, and CTAS DDL: 40 / 40.",
+      "score_badge": "SCORE: 40 / 40",
+      "kpi_badges": ["FINAL SCORE: 40 / 40", "100% VERIFIED"],
+      "duration": 4.5
+    },
+    {
+      "kind": "card",
+      "card_type": "patterns",
+      "kicker": "ARCHITECTURAL TAKEAWAYS · NORTHWELL HEALTH PRODUCTION STANDARDS",
+      "title": "Production Design Patterns vs. Anti-Patterns",
+      "bullets": [
+        "Enforce explicit NUMERIC schemas, partition by DATE, and design idempotent batch loads"
+      ],
+      "patterns": [
+        {
+          "good_title": "Explicit Versioned Schemas with `NUMERIC` Currency",
+          "good_body": "Check JSON/Terraform schemas into Git and type claims, copays, and fares as exact `NUMERIC` with `REQUIRED` keys.",
+          "bad_title": "Using `--autodetect` in Production Ingestion",
+          "bad_body": "Autodetect maps money to binary `FLOAT64` and allows malformed CSV batches to silently drift schema types."
+        },
+        {
+          "good_title": "`PARTITION BY DATE(pickup_datetime)` on One Table",
+          "good_body": "Date-partition and cluster one unified table so January queries prune 11/12ths of bytes automatically.",
+          "bad_title": "Spawning Separate Monthly Tables (`january_trips`, ...)",
+          "bad_body": "Manual per-month tables fragment IAM governance, break cross-month trends, and add DDL maintenance."
+        },
+        {
+          "good_title": "Idempotent Partition Loads & Column Projection",
+          "good_body": "Load batches idempotently by partition/batch ID and select only needed columns (`SELECT trip_distance`).",
+          "bad_title": "Unguarded `WRITE_APPEND` Retries & `SELECT *`",
+          "bad_body": "Blindly retrying append duplicates 10,006 rows silently, and `SELECT *` scans every column on wide tables."
+        }
+      ],
+      "score_badge": "SCORE: 40 / 40",
+      "footer": "Enterprise Data Engineering Best Practices · Module 01",
+      "duration": 8.5
+    },
+    {
+      "kind": "card",
+      "card_type": "summary",
+      "kicker": "LAB 01 COMPLETE · VERIFIED TELEMETRY SCORECARD",
+      "title": "Three Ingestion Paths, One Verified BigQuery Warehouse",
+      "kpis": [
+        {"value": "40 / 40", "label": "Verified Lab Score", "sub": "4 / 4 checkpoints passed"},
+        {"value": "20,024", "label": "Bronze Rows Landed", "sub": "10,018 CSV + 10,006 GCS"},
+        {"value": "1,523", "label": "January Silver Rows", "sub": "Materialized via CTAS DDL"},
+        {"value": "12.8x", "label": "Query Scan Reduction", "sub": "2.46 MB -> 191.86 KB"},
+        {"value": "28.04 mi", "label": "Longest Jan Trip", "sub": "6 pax · $64.56 · 195 ms"}
+      ],
+      "bullets": [
+        "Verified in `student-01-1afd2a1bfb63@qwiklabs.net` (`qwiklabs-gcp-01-5cda83af8bd0`) in `US` multi-region",
+        "Post-append top-5 fares verified at `300, 275, 200, 150, 150` (`2.46 MB` processed, `10 MB` min billed)",
+        "Documented all 6 student pitfalls including `#standardSQL` line breaks, no `gs://` in UI, and `Append to table`",
+        "Student HTML/PDF guide and 1920x980 @ 30fps walkthrough package validated end-to-end"
+      ],
+      "score_badge": "FINAL SCORE: 40 / 40",
+      "footer": "Lab 01 (#400) Walkthrough Complete · Ready for Live Classroom Delivery",
+      "duration": 8.5
+    }
+  ]
+}

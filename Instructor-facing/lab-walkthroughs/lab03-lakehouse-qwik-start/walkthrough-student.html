@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab Walkthrough — Lakehouse: Qwik Start (GSP1040 / Lab 2326)</title>
+<style>
+  @page { size: letter; margin: 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Arial, sans-serif; color: #1f2937; font-size: 10.2pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 19pt; color: #1a73e8; margin: 0 0 2mm 0; }
+  h2 { font-size: 13.5pt; color: #174ea6; border-bottom: 2px solid #1a73e8; padding-bottom: 1mm; margin: 7mm 0 3mm 0; page-break-after: avoid; }
+  h3 { font-size: 11.3pt; color: #1a73e8; margin: 4.5mm 0 2mm 0; page-break-after: avoid; }
+  .sub { color: #5f6368; font-size: 9.4pt; margin-bottom: 4mm; }
+  code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.6pt; background: #f1f3f4; padding: 0.5px 3.5px; border-radius: 3px; overflow-wrap: anywhere; }
+  pre { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.3pt; background: #f8f9fa; border: 1px solid #e0e0e0; border-left: 4px solid #1a73e8; border-radius: 4px; padding: 2.8mm 3.8mm; white-space: pre-wrap; overflow-wrap: anywhere; page-break-inside: avoid; }
+  img { width: 100%; max-width: 100%; border: 1px solid #cbd5e1; border-radius: 5px; margin: 2mm 0; page-break-inside: avoid; display: block; }
+  img.checkpoint { width: auto; max-width: 82%; }
+  .cap { font-size: 8.7pt; color: #4b5563; margin: -0.8mm 0 4mm 0; font-style: italic; }
+  .note { background: #e8f0fe; border-left: 4px solid #1a73e8; padding: 2.5mm 4mm; margin: 3mm 0; border-radius: 0 4px 4px 0; page-break-inside: avoid; }
+  .warn { background: #fef7e0; border-left: 4px solid #f9ab00; padding: 2.5mm 4mm; margin: 3mm 0; border-radius: 0 4px 4px 0; page-break-inside: avoid; }
+  .danger { background: #fef2f2; border: 1px solid #fecaca; border-left: 5px solid #dc2626; padding: 3mm 4mm; margin: 3.5mm 0; border-radius: 0 5px 5px 0; page-break-inside: avoid; }
+  .result { background: #e6f4ea; border-left: 4px solid #188038; padding: 2.5mm 4mm; margin: 3mm 0; border-radius: 0 4px 4px 0; page-break-inside: avoid; }
+  .arch-box { background: #f8fafc; border: 1.5px solid #bfdbfe; border-radius: 6px; padding: 3mm 3.5mm; margin: 3mm 0 4mm 0; page-break-inside: avoid; }
+  .arch-title { font-size: 9.2pt; font-weight: 700; color: #1e40af; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 2mm; }
+  .pitfall-callout { background: linear-gradient(180deg, #fffbeb 0%, #fef2f2 100%); border: 1.5px solid #f59e0b; border-left: 6px solid #dc2626; border-radius: 6px; padding: 3.5mm 4.5mm; margin: 4mm 0 5mm 0; }
+  .pitfall-callout h2 { border-bottom: 1.5px solid #f59e0b; color: #991b1b; margin-top: 0; padding-bottom: 1.5mm; }
+  .pf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2.8mm; margin-top: 2.5mm; }
+  .pf-card { background: #ffffff; border: 1px solid #fed7aa; border-left: 4px solid #ea580c; border-radius: 5px; padding: 2.3mm 3mm; font-size: 9.1pt; line-height: 1.38; page-break-inside: avoid; }
+  .pf-card b.pf-head { color: #9a3412; display: block; margin-bottom: 0.8mm; font-size: 9.4pt; }
+  .pat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin: 2.5mm 0; page-break-inside: avoid; }
+  .pat-good { background: #ecfdf5; border: 1px solid #a7f3d0; border-left: 4px solid #059669; border-radius: 5px; padding: 2.5mm 3.5mm; font-size: 9.2pt; }
+  .pat-bad { background: #fef2f2; border: 1px solid #fecaca; border-left: 4px solid #dc2626; border-radius: 5px; padding: 2.5mm 3.5mm; font-size: 9.2pt; }
+  .pat-tag-good { font-size: 8pt; font-weight: 800; color: #065f46; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 0.8mm; }
+  .pat-tag-bad { font-size: 8pt; font-weight: 800; color: #991b1b; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 0.8mm; }
+  table { border-collapse: collapse; margin: 2mm 0 4mm 0; font-size: 9.1pt; page-break-inside: avoid; width: 100%; }
+  th { background: #1a73e8; color: #fff; padding: 1.5mm 3mm; text-align: left; }
+  td { border: 1px solid #dadce0; padding: 1.2mm 3mm; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8f9fa; }
+  .step { margin: 2mm 0; }
+  .kpi { display: inline-block; background: #f1f3f4; border-radius: 3px; padding: 0.5mm 2.5mm; font-size: 9pt; margin: 0 2mm 1mm 0; font-weight: 600; }
+  ol, ul { margin: 1.5mm 0 3mm 0; padding-left: 6mm; }
+  li { margin-bottom: 1.2mm; }
+  .pagebreak { page-break-before: always; }
+  table.long { page-break-inside: auto; }
+  table.long tr { page-break-inside: avoid; }
+  table.long thead { display: table-header-group; }
+  a { color: #1a73e8; }
+</style>
+</head>
+<body>
+<h1>Lab Walkthrough: Lakehouse: Qwik Start</h1>
+<p class="sub"><b>Course:</b> CPIDE — Introduction to Data Engineering on Google Cloud (Google / Northwell Health, December 8, 2026) &nbsp;•&nbsp; <b>Lab 03:</b> GSP1040, Trainer Prep ID 2326 &nbsp;•&nbsp; <b>Estimated time:</b> 20 min &nbsp;•&nbsp; <b>Level:</b> Introductory</p>
+
+<div class="note"><b>How to use this guide.</b> Numbered steps follow the official lab. <b>Blue boxes</b> explain the design and current UI, <b>green boxes</b> contain measured results, and <b>amber/red boxes</b> document critical pitfalls, failures, and recovery. Everything comes from a fresh December 6, 2026 dry-run using only temporary student account <code>student-01-42ace6ca860b@qwiklabs.net</code> and project <code>qwiklabs-gcp-01-4581ae90928d</code>. Replace <code>&lt;PROJECT_ID&gt;</code> in reusable commands with your own lab project. <b>Media:</b> <a href="lab03-walkthrough-enhanced.mp4">captioned walkthrough</a>; <a href="official-instructions.md">official instructions</a>.</div>
+
+<h2>What this lab shows you &amp; Lakehouse Governance Architecture</h2>
+<p>A BigLake / Lakehouse table leaves open-format data in Cloud Storage while BigQuery supplies SQL access and fine-grained governance. A <code>CLOUD_RESOURCE</code> connection delegates file reads to a managed Google service account (<code>bqcx-*</code>). Dataplex policy tags can then restrict sensitive PII/PHI columns at query time, and existing unconnected external tables can be upgraded in place by attaching the same connection.</p>
+<ul>
+  <li>Create a US Cloud Resource connection (<code>us.my-connection</code>) and grant its service account read-only Cloud Storage access.</li>
+  <li>Create and query a Lakehouse customer table (<code>demo_dataset.biglake_table</code>) without copying CSV data into native BigQuery storage.</li>
+  <li>Protect <code>address</code>, <code>phone</code>, and <code>postal_code</code> with a preconfigured Dataplex policy tag (<code>biglake-taxonomy-vx8u0 : biglake-policy</code>).</li>
+  <li>Upgrade an invoice external table (<code>demo_dataset.external_table</code>) to a Lakehouse table via <code>bq mkdef</code> + <code>bq update</code> and verify the connection.</li>
+</ul>
+<div class="result"><b>Instructor dry-run score: 100/100.</b> All six tasks and all five trainer activity checks passed. The current manual has <b>no separate optional challenge</b>; additional queries below are instructor verification, not extra official requirements.</div>
+
+<div class="arch-box">
+  <div class="arch-title">End-to-End BigLake / Lakehouse Access Delegation &amp; Column-Level Governance Architecture</div>
+  <svg viewBox="0 0 920 330" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lakehouse Governance Architecture Diagram">
+    <defs>
+      <marker id="arrBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+      </marker>
+      <marker id="arrGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/>
+      </marker>
+      <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+      </marker>
+    </defs>
+
+    <!-- Left Zone: Cloud Storage Data Lake -->
+    <rect x="14" y="20" width="225" height="290" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+    <text x="126" y="44" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1e3a8a">CLOUD STORAGE DATA LAKE</text>
+    <text x="126" y="61" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="10.5" fill="#1d4ed8">gs://&lt;PROJECT_ID&gt;/</text>
+
+    <rect x="30" y="82" width="193" height="78" rx="7" fill="#ffffff" stroke="#60a5fa" stroke-width="1.5"/>
+    <text x="126" y="104" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="12" font-weight="bold" fill="#0f172a">customer.csv (6.7 KB)</text>
+    <text x="126" y="122" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#334155">58 rows • 13 columns</text>
+    <text x="126" y="140" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" font-weight="bold" fill="#b91c1c">PII: address, phone, postal_code</text>
+
+    <rect x="30" y="178" width="193" height="68" rx="7" fill="#ffffff" stroke="#60a5fa" stroke-width="1.5"/>
+    <text x="126" y="200" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="12" font-weight="bold" fill="#0f172a">invoice.csv (31.9 KB)</text>
+    <text x="126" y="218" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#334155">411 rows • 9 columns ($2,326.62)</text>
+    <text x="126" y="234" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.5" fill="#475569">Stays in-place (0 native copies)</text>
+
+    <rect x="26" y="260" width="201" height="38" rx="6" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="4,3"/>
+    <text x="126" y="276" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.8" font-weight="bold" fill="#991b1b">NO Direct Analyst GCS Access</text>
+    <text x="126" y="290" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9" fill="#b91c1c">(Prevents raw CSV download bypass)</text>
+
+    <!-- Center Zone: Delegated CLOUD_RESOURCE Connection -->
+    <rect x="278" y="64" width="212" height="196" rx="10" fill="#fefce8" stroke="#eab308" stroke-width="2"/>
+    <text x="384" y="88" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#854d0e">ACCESS DELEGATION</text>
+    <text x="384" y="106" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="11" font-weight="bold" fill="#a16207">us.my-connection</text>
+    <text x="384" y="122" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" fill="#713f12">Type: CLOUD_RESOURCE (US)</text>
+
+    <rect x="292" y="136" width="184" height="54" rx="6" fill="#ffffff" stroke="#facc15" stroke-width="1.5"/>
+    <text x="384" y="155" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" font-weight="bold" fill="#1e293b">Delegated Service Account</text>
+    <text x="384" y="171" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="9.5" fill="#0369a1">bqcx-729803270058-ab2f@...</text>
+
+    <rect x="292" y="198" width="184" height="50" rx="6" fill="#ecfdf5" stroke="#34d399" stroke-width="1.3"/>
+    <text x="384" y="215" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" font-weight="bold" fill="#065f46">Role: Storage Object Viewer</text>
+    <text x="384" y="230" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="8.8" fill="#047857">Cond: allow_only_curriculum_roles</text>
+
+    <!-- Right-Center Zone: BigLake Tables + Policy Tags -->
+    <rect x="528" y="20" width="214" height="290" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+    <text x="635" y="44" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12.5" font-weight="bold" fill="#14532d">BIGQUERY LAKEHOUSE</text>
+    <text x="635" y="60" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="10.5" fill="#15803d">demo_dataset (Multi-region US)</text>
+
+    <rect x="542" y="76" width="186" height="82" rx="7" fill="#ffffff" stroke="#4ade80" stroke-width="1.5"/>
+    <text x="635" y="96" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="11.5" font-weight="bold" fill="#0f172a">biglake_table</text>
+    <text x="635" y="113" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" fill="#166534">Badge: Lakehouse • 13 cols</text>
+    <text x="635" y="130" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.5" font-weight="bold" fill="#b91c1c">3 PII cols tagged: biglake-policy</text>
+    <text x="635" y="146" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.5" fill="#15803d">10 non-PII cols open to SQL</text>
+
+    <rect x="542" y="170" width="186" height="62" rx="7" fill="#ffffff" stroke="#4ade80" stroke-width="1.5"/>
+    <text x="635" y="190" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="11.5" font-weight="bold" fill="#0f172a">external_table</text>
+    <text x="635" y="207" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.8" fill="#166534">Upgraded via bq mkdef + update</text>
+    <text x="635" y="222" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.5" fill="#475569">Uses us.my-connection</text>
+
+    <rect x="542" y="244" width="186" height="54" rx="7" fill="#faf5ff" stroke="#a855f7" stroke-width="1.5"/>
+    <text x="635" y="262" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10" font-weight="bold" fill="#6b21a8">Dataplex Policy Taxonomy</text>
+    <text x="635" y="277" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="9.2" fill="#7e22ce">biglake-taxonomy-vx8u0</text>
+    <text x="635" y="291" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9" fill="#581c87">Enforce access control = ON</text>
+
+    <!-- Far Right Zone: Analyst Query Outcomes -->
+    <rect x="774" y="56" width="134" height="96" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+    <text x="841" y="78" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="10.5" font-weight="bold" fill="#991b1b">SELECT *</text>
+    <text x="841" y="98" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#dc2626">ACCESS DENIED</text>
+    <text x="841" y="115" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9" fill="#7f1d1d">Blocked on address,</text>
+    <text x="841" y="128" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9" fill="#7f1d1d">phone, postal_code</text>
+
+    <rect x="774" y="176" width="134" height="102" rx="8" fill="#ecfdf5" stroke="#16a34a" stroke-width="1.8"/>
+    <text x="841" y="197" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="9.8" font-weight="bold" fill="#065f46">SELECT * EXCEPT</text>
+    <text x="841" y="211" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="8.5" fill="#047857">(address,phone,postal)</text>
+    <text x="841" y="232" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#15803d">58 ROWS OK</text>
+    <text x="841" y="248" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9" fill="#166534">10 allowed columns</text>
+    <text x="841" y="262" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="8.8" fill="#166534">6.33 KB • 465 ms</text>
+
+    <!-- Arrows -->
+    <line x1="278" y1="130" x2="227" y2="122" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#arrBlue)"/>
+    <line x1="278" y1="196" x2="227" y2="208" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#arrBlue)"/>
+    <line x1="528" y1="125" x2="493" y2="140" stroke="#15803d" stroke-width="2.2" marker-end="url(#arrGreen)"/>
+    <line x1="528" y1="198" x2="493" y2="182" stroke="#15803d" stroke-width="2.2" marker-end="url(#arrGreen)"/>
+    <line x1="728" y1="104" x2="771" y2="104" stroke="#dc2626" stroke-width="2.2" marker-end="url(#arrRed)"/>
+    <line x1="728" y1="142" x2="771" y2="215" stroke="#15803d" stroke-width="2.2" marker-end="url(#arrGreen)"/>
+  </svg>
+</div>
+
+<div class="pitfall-callout">
+  <h2>⚠️ Critical Pitfalls to Avoid in Lab 03</h2>
+  <p style="margin:0 0 2mm 0; font-size:9.5pt; color:#7c2d12;">Review these six high-frequency traps before starting Task 1 — each comes directly from live 2026 Google Cloud Console UI drift, Qwiklabs IAM guardrails, or BigLake governance enforcement:</p>
+  <div class="pf-grid">
+    <div class="pf-card">
+      <b class="pf-head">1. 2026 <code>+ Add data</code> Connection Naming Drift</b>
+      Older references mention <i>Vertex AI</i> or <i>BigLake</i>, whereas the 2026 BigQuery Studio <b>+ Add data</b> catalog lists <b>Agent Platform → BigQuery Federation → Agent Platform remote models, remote functions, Lakehouse and Spanner (Cloud Resource)</b>.
+    </div>
+    <div class="pf-card">
+      <b class="pf-head">2. Conditional IAM Guardrail (<code>allow_only_curriculum_roles</code>) Trap</b>
+      The lab project enforces conditional IAM bindings. When granting <code>Storage Object Viewer</code> to <code>bqcx-*</code> via CLI or Console, do <b>NOT</b> select <code>None</code> if prompted — keep/accept <code>allow_only_curriculum_roles</code> (or use Console <b>Grant access</b>).
+    </div>
+    <div class="pf-card">
+      <b class="pf-head">3. Leaving Direct <code>Storage Object Viewer</code> on End-Users</b>
+      <b>Governance Bypass Pitfall:</b> If analysts retain direct Cloud Storage read permissions after migrating to BigLake, they can download <code>customer.csv</code> directly from GCS and completely bypass BigQuery column-level policy tags!
+    </div>
+    <div class="pf-card">
+      <b class="pf-head">4. Querying <code>SELECT *</code> After Attaching High-Security Policy Tags</b>
+      Once <code>biglake-policy</code> is attached in Task 5, <code>SELECT *</code> intentionally fails with <b>Access Denied</b> because <code>address</code>, <code>phone</code>, and <code>postal_code</code> are restricted. Analysts must run <code>SELECT * EXCEPT(address, postal_code, phone)</code>!
+    </div>
+    <div class="pf-card">
+      <b class="pf-head">5. Forgetting <code>Create a Lakehouse table using a Cloud Resource connection</code></b>
+      Leaving this checkbox unchecked under <b>Table type: External table</b> creates an ungoverned standard External table instead of a BigLake table — policy tags cannot be enforced properly and <b>Checkpoint 3 fails</b>!
+    </div>
+    <div class="pf-card">
+      <b class="pf-head">6. Schema JSON Paste Corruption in Monaco Editor</b>
+      Enabling <b>Edit as text</b> in the Create Table dialog opens a Monaco JSON box that can auto-insert trailing closing brackets when pasting multi-line JSON. Select-all and replace cleanly, then verify all 13 (or 9) fields before clicking <b>Create Table</b>.
+    </div>
+  </div>
+</div>
+
+<h2>Setup and requirements</h2>
+<ol>
+  <li>Start the lab and open the Google Cloud console with the temporary credentials. Do not use a personal, ROI, or other customer project.</li>
+  <li>Accept the Workspace terms. In this dry-run, BigQuery also presented a separate <b>Google Cloud Platform Terms of Service</b> dialog with country set to Canada; accept <b>Agree and continue</b>. A hidden terms overlay can make the SQL editor appear to ignore typing.</li>
+  <li>Confirm the project picker shows your <code>qwiklabs-gcp-*</code> project and the avatar/menu shows the same temporary student account. In the verified run, the preconfigured bucket was <code>gs://&lt;PROJECT_ID&gt;/</code>, containing <code>customer.csv</code> (6.7 KB) and <code>invoice.csv</code> (31.9 KB).</li>
+  <li>Activate and authorize Cloud Shell for the CLI verification steps. Verify identity and project:
+<pre>gcloud auth list
+gcloud config get-value project
+gcloud storage ls</pre>
+Expected active account: your temporary student. Expected project and bucket: your lab project ID.</li>
+</ol>
+<img src="screenshots/w01-gcs-lake-bucket-files.png" alt="Cloud Storage data lake bucket containing customer.csv and invoice.csv">
+<p class="cap">Pre-staged Cloud Storage data lake bucket gs://qwiklabs-gcp-01-4581ae90928d/ containing customer.csv (6.7 KB) and invoice.csv (31.9 KB).</p>
+<div class="warn"><b>Observed Cloud Shell drift and recovery.</b> After authorization, this run initially returned <code>No credentialed accounts</code>. Student OAuth recovery was required. One callback returned <code>hd=cloudanum.com</code>; it was rejected and no evidence was collected under that identity. Repeating with <code>gcloud auth login &lt;STUDENT_EMAIL&gt; --force --no-browser</code> and an OAuth <code>login_hint</code> produced <code>hd=qwiklabs.net</code> and the correct student login. Always read the final <code>You are now logged in as [...]</code> line before running commands.</div>
+<div class="note"><b>Trainer instance:</b> lab 2326 was reused, not replaced. Its per-instance duration was extended to 4,320 minutes and verified at <b>259,266 seconds</b> shortly afterward. It was left running for practice; classroom 27866 and Google Skills classroom 38844 were not changed.</div>
+
+<h2>Task 1. Create a connection resource</h2>
+<div class="step"><b>Official console path.</b> BigQuery → Studio → <b>+ Add data</b> → search <b>Agent Platform</b> → <b>BigQuery Federation</b> → connection type <b>Agent Platform remote models, remote functions, Lakehouse and Spanner (Cloud Resource)</b>. Set Connection ID <code>my-connection</code>, Location type <b>Multi-region</b>, region <b>US</b>, then <b>Create connection</b>. Expand <b>Connections</b> (or <b>External connections</b>) → <code>us.my-connection</code> and copy the <b>Service account id</b>.</div>
+<div class="danger"><b>⚠️ Pitfall #1 Reminder — 2026 UI Naming Drift:</b> Do not search <code>+ Add data</code> for "BigLake" or "Vertex AI" expecting a dedicated tile. Search <b>Agent Platform</b>, click <b>BigQuery Federation</b>, and choose <b>Agent Platform remote models, remote functions, Lakehouse and Spanner (Cloud Resource)</b>.</div>
+<img src="screenshots/w02-add-data-agent-platform-connection.png" alt="BigQuery Add data catalog showing Agent Platform and BigQuery Federation">
+<p class="cap">2026 BigQuery Studio + Add data flow: Data sources → Agent Platform → Access external data in place → BigQuery Federation.</p>
+<div class="note"><b>Verified CLI equivalent.</b> The dry-run also verified the exact CLI resource creation so the project number and delegated service account could be recorded deterministically. The activity check validates resource state, not which client created it.
+<pre>bq mk --connection --connection_type=CLOUD_RESOURCE \
+  --location=US my-connection
+bq show --connection --location=US my-connection</pre></div>
+<div class="result"><b>Actual result:</b> <code>Connection 729803270058.us.my-connection successfully created</code>. Type <code>CLOUD_RESOURCE</code>; full name <code>&lt;PROJECT_ID&gt;.US.my-connection</code>. Delegated service account: <code>bqcx-729803270058-ab2f@gcp-sa-bigquery-condel.iam.gserviceaccount.com</code>.<br><b>Step 1 activity check:</b> “Assessment completed!” — <b>20/20 points</b> in 1.728846509 s.</div>
+<img src="screenshots/w03-connection-us-my-connection-details.png" alt="us.my-connection configuration page showing CLOUD_RESOURCE type and bqcx service account">
+<p class="cap">BigQuery Studio Explorer → Connections → us.my-connection showing CLOUD_RESOURCE connection type and delegated service account bqcx-729803270058-ab2f@gcp-sa-bigquery-condel.iam.gserviceaccount.com.</p>
+<img class="checkpoint" src="screenshots/s02-checkpoint-1-20.png" alt="Step 1 activity check awarded 20 points">
+<p class="cap">Trainer Step 1: connection resource verified for 20 points. Element-only capture excludes all status-page credentials.</p>
+<div class="warn"><b>Non-fatal CLI warning.</b> Several <code>bq</code> commands printed <code>RequestsDependencyWarning</code> about urllib3/chardet versions. The operations still succeeded; verify the resource rather than treating the warning itself as failure.</div>
+
+<h2>Task 2. Set up access to a Cloud Storage data lake</h2>
+<div class="step"><b>Official console path.</b> IAM &amp; Admin → IAM → <b>Grant access</b>. New principal = the connection service account (<code>bqcx-...</code>). Role = Cloud Storage → <b>Storage Object Viewer</b> → Save. This grants read-only object access to the delegated identity, not broad access to every analyst.</div>
+<div class="step"><b>Verified CLI command.</b>
+<pre>gcloud projects add-iam-policy-binding &lt;PROJECT_ID&gt; \
+  --member=serviceAccount:&lt;CONNECTION_SERVICE_ACCOUNT&gt; \
+  --role=roles/storage.objectViewer --format=json</pre></div>
+<div class="warn"><b>⚠️ Pitfall #2 — Current project-policy prompt (<code>allow_only_curriculum_roles</code>).</b> The project already had conditional IAM bindings, so the CLI required a condition instead of saving immediately. Choose the existing option:
+<pre>[1] EXPRESSION=api.getAttribute('iam.googleapis.com/modifiedGrantsByRole', [])
+    .hasOnly(['roles/storage.objectViewer']),
+    TITLE=allow_only_curriculum_roles</pre>
+This is the lab’s guardrail: it allows the required role only. Do not select “None” or invent a broader role.</div>
+<div class="result"><b>Actual result:</b> <code>Updated IAM policy for project [&lt;PROJECT_ID&gt;]</code>. Both Console IAM and a filtered policy read confirmed the connection service account has <code>roles/storage.objectViewer</code> with condition title <code>allow_only_curriculum_roles</code>.<br><b>Step 2 activity check:</b> “Assessment completed!” — <b>30/30 points</b> in 1.381200837 s.</div>
+<img src="screenshots/w04-iam-bqcx-storage-object-viewer-condition.png" alt="IAM permissions page showing bqcx service account with Storage Object Viewer and allow_only_curriculum_roles condition">
+<p class="cap">IAM page showing bqcx-729803270058-ab2f@... granted Storage Object Viewer under the allow_only_curriculum_roles condition. Notice below it that student-01-* still holds direct Storage Object Viewer in this lab sandbox — in production, direct end-user GCS read access must be revoked!</p>
+<img class="checkpoint" src="screenshots/s04-checkpoint-2-30.png" alt="Step 2 activity check awarded 30 points">
+<p class="cap">Trainer Step 2: delegated Storage Object Viewer access verified for 30 points.</p>
+<div class="danger"><b>⚠️ Pitfall #3 — Governance Bypass Warning:</b> After migrating users to Lakehouse tables in production, <b>remove their direct Cloud Storage <code>Storage Object Viewer</code> permissions</b>. Direct file access lets users download raw CSV/Parquet files and bypass BigQuery row- and column-level policy tags.</div>
+
+<h2>Task 3. Create a Lakehouse table</h2>
+<h3>Create the dataset</h3>
+<div class="step"><b>Console:</b> project View actions (⋮) → <b>Create dataset</b> → Dataset ID <code>demo_dataset</code> → Multi-region <b>US</b> → defaults → Create dataset.</div>
+<pre>bq mk --dataset --location=US \
+  --description="Lakehouse Qwik Start demo" demo_dataset
+bq show --format=prettyjson demo_dataset</pre>
+<div class="result"><b>Verified:</b> dataset ID <code>&lt;PROJECT_ID&gt;:demo_dataset</code>, location <code>US</code>, type <code>DEFAULT</code>.</div>
+
+<h3>Create the table</h3>
+<div class="step"><b>Console:</b> <code>demo_dataset</code> View actions → Create table → Google Cloud Storage → your lab bucket → <code>customer.csv</code>. Table = <code>biglake_table</code>; Table type = <b>External table</b>; enable <b>Create a Lakehouse table using a Cloud Resource connection</b>; select <code>us.my-connection</code>. Use this schema in <b>Edit as text</b>, then Create Table.</div>
+<div class="danger"><b>⚠️ Pitfalls #5 &amp; #6 in Create Table:</b> (1) Always check <b>Create a Lakehouse table using a Cloud Resource connection</b> and confirm <code>us.my-connection</code> is selected, otherwise BigQuery creates an ungoverned standard External table and Checkpoint 3 fails. (2) When toggling <b>Edit as text</b>, clear any auto-inserted brackets before pasting the 13-column JSON array so Monaco does not corrupt trailing brackets.</div>
+<pre>[
+  {"name":"customer_id","type":"INTEGER","mode":"REQUIRED"},
+  {"name":"first_name","type":"STRING","mode":"REQUIRED"},
+  {"name":"last_name","type":"STRING","mode":"REQUIRED"},
+  {"name":"company","type":"STRING","mode":"NULLABLE"},
+  {"name":"address","type":"STRING","mode":"NULLABLE"},
+  {"name":"city","type":"STRING","mode":"NULLABLE"},
+  {"name":"state","type":"STRING","mode":"NULLABLE"},
+  {"name":"country","type":"STRING","mode":"NULLABLE"},
+  {"name":"postal_code","type":"STRING","mode":"NULLABLE"},
+  {"name":"phone","type":"STRING","mode":"NULLABLE"},
+  {"name":"fax","type":"STRING","mode":"NULLABLE"},
+  {"name":"email","type":"STRING","mode":"REQUIRED"},
+  {"name":"support_rep_id","type":"INTEGER","mode":"NULLABLE"}
+]</pre>
+<div class="note"><b>Reproducible CLI definition.</b> Save as <code>/tmp/customer-def.json</code>, replacing the project number and ID; save the schema above as <code>/tmp/customer-schema.json</code>.
+<pre>{
+  "sourceFormat": "CSV",
+  "sourceUris": ["gs://&lt;PROJECT_ID&gt;/customer.csv"],
+  "connectionId": "projects/&lt;PROJECT_NUMBER&gt;/locations/us/connections/my-connection",
+  "csvOptions": {"skipLeadingRows": "1"}
+}
+
+bq mk --table --schema=/tmp/customer-schema.json \
+  --external_table_definition=/tmp/customer-def.json \
+  demo_dataset.biglake_table</pre></div>
+<div class="warn"><b>Observed failure and recovery.</b> An initial combined <code>bq mkdef --skip_leading_rows=1 --connection_id=...</code> attempt produced an empty definition and <code>TypeError: argument of type 'NoneType' is not a container or iterable</code>. <code>bq show</code> proved no table had been created. Writing the complete definition JSON above and rerunning <code>bq mk</code> succeeded. Do not hide or repeat a failed create blindly; inspect the definition and resource first.</div>
+<div class="result"><b>Actual result:</b> table <code>demo_dataset.biglake_table</code>, type <code>EXTERNAL</code> (carrying the <b>Lakehouse</b> badge in Studio), bound to connection <code>729803270058.us.my-connection</code> and source URI <code>gs://&lt;PROJECT_ID&gt;/customer.csv</code> with all 13 fields.<br><b>Step 3 activity check:</b> “Assessment completed!” — <b>20/20 points</b> in 0.958788486 s.</div>
+<img src="screenshots/w06-biglake-table-details-connection.png" alt="demo_dataset.biglake_table Details tab showing Lakehouse badge, customer.csv URI, and us.my-connection">
+<p class="cap">demo_dataset.biglake_table Details tab confirming the Lakehouse badge, Source URI gs://qwiklabs-gcp-01-4581ae90928d/customer.csv, Skip leading rows = 1, and Connection ID 729803270058.us.my-connection.</p>
+<img class="checkpoint" src="screenshots/s06-checkpoint-3-20.png" alt="Step 3 activity check awarded 20 points">
+<p class="cap">Trainer Step 3: Lakehouse table verified for 20 points; cumulative checkpoints 70/100.</p>
+
+<h2>Task 4. Query a Lakehouse table through BigQuery</h2>
+<div class="step">Open <code>demo_dataset</code> → <code>biglake_table</code> → <b>Query</b>. Before policy tags are attached, run:</div>
+<pre>SELECT * FROM `&lt;PROJECT_ID&gt;.demo_dataset.biglake_table`</pre>
+<div class="result"><b>Actual output (before column-level restrictions):</b> <b>58 rows</b> and all 13 columns. Verification aggregation: <code>row_count=58</code>, <code>distinct_customers=58</code>, <code>min_customer_id=2</code>, <code>max_customer_id=59</code>.</div>
+<img src="screenshots/s08-biglake-results-58-rows.png" alt="BigLake query results showing 58 rows prior to policy tag attachment">
+<p class="cap">Initial BigQuery Studio result grid before attaching policy tags: 1–50 of 58 customer rows across all 13 columns.</p>
+<div class="result"><b>Measured uncached console job:</b> <span class="kpi">461 ms</span><span class="kpi">6.33 KB processed</span><span class="kpi">10 MB billed</span><span class="kpi">247 slot-ms</span>. An earlier identical console run used the CLI result cache: 291 ms and <code>0 B (results cached)</code>.</div>
+<img src="screenshots/s09-biglake-job-metrics-uncached.png" alt="Uncached BigLake job information metrics">
+<p class="cap">Unique-comment rerun proves uncached duration (461 ms), processed bytes (6.33 KB), billed bytes (10 MB minimum), and slot time (247 slot-ms).</p>
+<div class="note"><b>Why validator 0 B but Job information 6.33 KB?</b> External-table pre-run estimates report <code>0 B</code> because BigQuery does not pre-scan Cloud Storage objects during dry-run validation. Executed-job accounting measures actual bytes read (<code>6.33 KB</code>) and enforces a 10 MB minimum billed scan per external query.</div>
+<div class="warn"><b>Shell quoting failure.</b> Wrapping a backtick-qualified SQL query in double quotes caused Bash to execute the table name as command substitution: <code>...demo_dataset.biglake_table: command not found</code>, followed by <code>Syntax error: Unexpected end of script at [1:14]</code>. Recovery: put the complete SQL in single quotes:
+<pre>bq query --location=US --use_legacy_sql=false --format=csv \
+  'SELECT * FROM `&lt;PROJECT_ID&gt;.demo_dataset.biglake_table`'</pre></div>
+
+<h2>Task 5. Set up access control policies</h2>
+<div class="step"><b>Inspect the pre-staged Policy Tag Taxonomy.</b> Under BigQuery Governance → <b>Policy tags</b> (Dataplex Taxonomies), the lab pre-provisions taxonomy <code>biglake-taxonomy-vx8u0</code> in multi-region <code>us</code> with <b>Enforce access control</b> enabled and child policy tag <code>biglake-policy</code> (<i>“A policy tag used for Lakehouse datasets”</i>).</div>
+<img src="screenshots/w05-dataplex-policy-tag-taxonomy.png" alt="Dataplex Policy tag taxonomy biglake-taxonomy-vx8u0 with Enforce access control enabled and biglake-policy">
+<p class="cap">Pre-staged Policy Tag Taxonomy biglake-taxonomy-vx8u0 with Enforce access control = ON and child tag biglake-policy (ID 8920140884338890313).</p>
+
+<div class="step"><b>Official console path to attach policy tags.</b> Open <code>biglake_table</code> → <b>Edit</b> → <b>Edit schema</b>. Select the checkboxes for <code>address</code>, <code>postal_code</code>, and <code>phone</code> → <b>Add policy tag</b> → expand <code>biglake-taxonomy-vx8u0</code> → select <code>biglake-policy</code> → <b>Select</b> → <b>Save</b>.</div>
+<div class="result"><b>Current lab resources:</b> taxonomy <code>biglake-taxonomy-vx8u0</code>; policy tag <code>biglake-policy</code>. Full verified tag resource: <code>projects/&lt;PROJECT_ID&gt;/locations/us/taxonomies/9083470699990262997/policyTags/8920140884338890313</code>.</div>
+<div class="note"><b>Verified schema-update equivalent.</b> Export <code>bq show --schema --format=prettyjson demo_dataset.biglake_table</code>, add the tag’s full resource name under <code>policyTags.names</code> for exactly those three fields, then run <code>bq update --schema=/tmp/biglake-policy-schema.json demo_dataset.biglake_table</code>. Actual result: <code>Table '&lt;PROJECT_ID&gt;:demo_dataset.biglake_table' successfully updated.</code></div>
+<img src="screenshots/w07-biglake-table-schema-policy-tags.png" alt="widescreen BigLake schema tab showing policy tags and amber warning shields on address, postal_code, and phone">
+<p class="cap">Widescreen Schema view of demo_dataset.biglake_table showing policy tag pills (biglake-taxonomy-... : biglake-policy) and amber restricted-access warning icons on address, postal_code, and phone.</p>
+
+<h3>Verify column-level security</h3>
+<div class="step"><b>⚠️ Pitfall #4 Test — Rerun <code>SELECT *</code>.</b> Because the temporary student lacks <i>Fine-Grained Reader</i> on <code>biglake-policy</code>, running <code>SELECT *</code> must now fail with an <b>Access Denied</b> error naming all three protected PII columns:</div>
+<div class="warn"><b>Exact verified error:</b><br><code>Access Denied: BigQuery BigQuery: User has neither fine-grained reader nor masked get permission to get data protected by policy tag "biglake-taxonomy-vx8u0 : biglake-policy" on columns &lt;PROJECT_ID&gt;.demo_dataset.biglake_table.address, &lt;PROJECT_ID&gt;.demo_dataset.biglake_table.phone, &lt;PROJECT_ID&gt;.demo_dataset.biglake_table.postal_code.</code></div>
+<img src="screenshots/w08-query-select-star-access-denied.png" alt="Widescreen BigQuery Studio showing Access Denied when running SELECT * on policy-tagged biglake_table">
+<p class="cap">Column-level security in action: SELECT * is rejected immediately because address, phone, and postal_code are protected by biglake-taxonomy-vx8u0 : biglake-policy.</p>
+
+<div class="step">Now omit the three protected PII columns using <code>SELECT * EXCEPT(...)</code>:</div>
+<pre>SELECT * EXCEPT(address, phone, postal_code)
+FROM `&lt;PROJECT_ID&gt;.demo_dataset.biglake_table`</pre>
+<div class="result"><b>Actual result:</b> query succeeds cleanly with <b>58 rows and 10 accessible columns</b>. <span class="kpi">465 ms</span><span class="kpi">6.33 KB processed</span><span class="kpi">10 MB billed</span><span class="kpi">159 slot-ms</span></div>
+<img src="screenshots/w09-query-select-except-results-58-rows.png" alt="Widescreen BigQuery Studio showing successful SELECT * EXCEPT query returning 58 customer rows">
+<p class="cap">SELECT * EXCEPT(address, phone, postal_code) succeeds cleanly, returning all 58 rows across the 10 authorized customer columns.</p>
+<img src="screenshots/w10-query-select-except-job-info.png" alt="Widescreen Job information tab for SELECT * EXCEPT showing 465 ms, 6.33 KB processed, and student user">
+<p class="cap">Verified Job information for SELECT * EXCEPT: User student-01-42ace6ca860b@qwiklabs.net, Duration 465 ms, Bytes processed 6.33 KB, Bytes billed 10 MB, Slot milliseconds 159.</p>
+<div class="note"><b>Teaching point:</b> <code>customer.csv</code> never moved out of Cloud Storage. BigQuery enforced Dataplex column-level security dynamically at query time over the delegated <code>CLOUD_RESOURCE</code> connection.</div>
+
+<h2>Task 6. Upgrade external tables to Lakehouse tables</h2>
+<h3>Create the legacy unconnected external table</h3>
+<div class="step">Create a standard external table from <code>gs://&lt;PROJECT_ID&gt;/invoice.csv</code>, named <code>external_table</code>, and <b>do not specify a Cloud Resource connection yet</b>. Use this 9-column schema:</div>
+<pre>[
+  {"name":"invoice_id","type":"INTEGER","mode":"REQUIRED"},
+  {"name":"customer_id","type":"INTEGER","mode":"REQUIRED"},
+  {"name":"invoice_date","type":"TIMESTAMP","mode":"REQUIRED"},
+  {"name":"billing_address","type":"STRING","mode":"NULLABLE"},
+  {"name":"billing_city","type":"STRING","mode":"NULLABLE"},
+  {"name":"billing_state","type":"STRING","mode":"NULLABLE"},
+  {"name":"billing_country","type":"STRING","mode":"NULLABLE"},
+  {"name":"billing_postal_code","type":"STRING","mode":"NULLABLE"},
+  {"name":"total","type":"NUMERIC","mode":"REQUIRED"}
+]</pre>
+<div class="result"><b>Verified:</b> unconnected external table created with CSV header skipping enabled.<br><b>Step 4 activity check:</b> “Assessment completed!” — <b>10/10 points</b> in 1.047001631 s.</div>
+<img class="checkpoint" src="screenshots/s12-checkpoint-4-10.png" alt="Step 4 activity check awarded 10 points">
+<p class="cap">Trainer Step 4: unconnected external table verified for 10 points (80/100 cumulative).</p>
+
+<h3>Upgrade it in-place to a Lakehouse table</h3>
+<div class="step">Run the official CLI upgrade sequence in Cloud Shell to generate a connection-bound definition and update <code>demo_dataset.external_table</code> in place:</div>
+<pre>export PROJECT_ID=$(gcloud config get-value project)
+bq mkdef \
+  --autodetect \
+  --connection_id=$PROJECT_ID.US.my-connection \
+  --source_format=CSV \
+  "gs://$PROJECT_ID/invoice.csv" > /tmp/tabledef.json
+
+cat /tmp/tabledef.json
+bq show --schema --format=prettyjson \
+  demo_dataset.external_table > /tmp/schema
+bq update --external_table_definition=/tmp/tabledef.json \
+  --schema=/tmp/schema demo_dataset.external_table</pre>
+<div class="result"><b>Actual table definition included:</b> <code>"autodetect": true</code>, <code>"connectionId": "&lt;PROJECT_ID&gt;.US.my-connection"</code>, <code>"sourceFormat": "CSV"</code>, and <code>"sourceUris": ["gs://&lt;PROJECT_ID&gt;/invoice.csv"]</code>.<br><b>Actual update:</b> <code>Table '&lt;PROJECT_ID&gt;:demo_dataset.external_table' successfully updated.</code><br><b>Step 5 activity check:</b> “Assessment completed!” — <b>20/20 points</b> in 2.295559369 s.</div>
+<img class="checkpoint" src="screenshots/s13-checkpoint-5-20.png" alt="Step 5 activity check awarded 20 points">
+<p class="cap">Trainer Step 5: upgraded Lakehouse association verified for 20 points; final score 100/100.</p>
+
+<h3>Verify the upgraded Lakehouse table</h3>
+<div class="step">BigQuery → Studio → <code>demo_dataset</code> → <code>external_table</code> → <b>Details</b> → External Data Configuration. Expected Connection ID <code>us.my-connection</code>; the 2026 console displays the fully qualified <code>&lt;PROJECT_ID&gt;.us.my-connection</code> and promotes the table header badge to <b>Lakehouse</b>.</div>
+<img src="screenshots/w11-external-table-upgraded-lakehouse-details.png" alt="Widescreen Details tab of upgraded demo_dataset.external_table showing Lakehouse badge and us.my-connection">
+<p class="cap">Upgraded demo_dataset.external_table Details view showing the Lakehouse badge, gs://qwiklabs-gcp-01-4581ae90928d/invoice.csv, Skip leading rows = 1, and Connection ID qwiklabs-gcp-01-4581ae90928d.us.my-connection.</p>
+
+<div class="step"><b>Additional instructor verification query (not an optional official task):</b>
+<pre>SELECT
+  COUNT(*) AS invoice_count,
+  MIN(invoice_id) AS min_invoice_id,
+  MAX(invoice_id) AS max_invoice_id,
+  ROUND(SUM(total), 2) AS total_value
+FROM `&lt;PROJECT_ID&gt;.demo_dataset.external_table`</pre></div>
+<div class="result"><b>Actual output:</b> <code>invoice_count=411</code>, <code>min_invoice_id=2</code>, <code>max_invoice_id=412</code>, <code>total_value=2326.62</code>. <span class="kpi">729 ms</span><span class="kpi">31.03 KB processed</span><span class="kpi">10 MB billed</span><span class="kpi">691 slot-ms</span></div>
+<img src="screenshots/w12-external-table-invoice-query-results.png" alt="Widescreen SQL verification results for upgraded external_table showing 411 invoices and 2326.62 total_value">
+<p class="cap">Upgraded external_table SQL verification returning invoice_count = 411, min_invoice_id = 2, max_invoice_id = 412, and total_value = 2326.62.</p>
+
+<h2>Production Design Patterns vs. Anti-Patterns (Healthcare Lakehouse)</h2>
+<p>For enterprise healthcare organizations such as <b>Northwell Health</b>, BigLake / Lakehouse governance bridges raw clinical &amp; operational files in Cloud Storage with HIPAA-grade BigQuery security controls:</p>
+
+<div class="pat-grid">
+  <div class="pat-good">
+    <span class="pat-tag-good">✓ Production Pattern 1 — In-Place PHI Governance</span>
+    <b>BigLake Column-Level Policy Tagging &amp; Masking Over Lake Files.</b> Keep clinical CSV/Parquet/Iceberg feeds in Cloud Storage, bind them through a <code>CLOUD_RESOURCE</code> connection, and attach Dataplex HIPAA policy tags (<code>address</code>, <code>phone</code>, <code>postal_code</code>, <code>MRN</code>) so analysts run <code>SELECT * EXCEPT(...)</code> or masked views without duplicating data.
+  </div>
+  <div class="pat-bad">
+    <span class="pat-tag-bad">✕ Anti-Pattern 1 — Ungoverned Staging Copies</span>
+    <b>Duplicating Raw Lake CSVs into Unprotected Native Staging Tables.</b> Copying raw files into ad-hoc BigQuery staging tables before applying policy tags doubles storage/egress cost, creates stale copies, and exposes PHI columns to broad dataset readers.
+  </div>
+</div>
+
+<div class="pat-grid">
+  <div class="pat-good">
+    <span class="pat-tag-good">✓ Production Pattern 2 — Zero-Trust Access Delegation</span>
+    <b>Grant GCS Read Only to <code>bqcx-*</code> &amp; Revoke Direct User Bucket Access.</b> Restrict <code>roles/storage.objectViewer</code> exclusively to the delegated BigLake service account under least-privilege IAM conditions, forcing every SQL and Spark read through BigQuery policy enforcement.
+  </div>
+  <div class="pat-bad">
+    <span class="pat-tag-bad">✕ Anti-Pattern 2 — Dual GCS + BigQuery Read Grants</span>
+    <b>Leaving Direct <code>Storage Object Viewer</code> on Analyst Groups.</b> Any user who retains direct bucket read access can run <code>gcloud storage cp</code> on <code>customer.csv</code> and read every restricted PII/PHI column in cleartext, rendering BigQuery policy tags useless.
+  </div>
+</div>
+
+<div class="pat-grid">
+  <div class="pat-good">
+    <span class="pat-tag-good">✓ Production Pattern 3 — Non-Disruptive Lakehouse Cutover</span>
+    <b>In-Place External-to-BigLake Upgrade via <code>bq mkdef</code> + <code>bq update</code>.</b> Export the live table schema and update its external definition to bind <code>us.my-connection</code> without dropping table metadata, breaking BI dashboards, or moving underlying GCS files.
+  </div>
+  <div class="pat-bad">
+    <span class="pat-tag-bad">✕ Anti-Pattern 3 — Unconnected Standard External Tables</span>
+    <b>Running Legacy External Tables Without a Cloud Resource Connection.</b> Unconnected external tables require end-users to hold direct GCS permissions and cannot enforce fine-grained BigQuery column-level security, data masking, or metadata caching.
+  </div>
+</div>
+
+<h2>Scorecard and expected results</h2>
+<table>
+<thead><tr><th>Trainer check</th><th>Verified evidence</th><th>Points</th></tr></thead>
+<tbody>
+<tr><td>1 — Create the connection resource</td><td>US CLOUD_RESOURCE <code>my-connection</code>; “Assessment completed!”</td><td>20/20</td></tr>
+<tr><td>2 — Set up data-lake access</td><td>Connection service account has conditional Storage Object Viewer; “Assessment completed!”</td><td>30/30</td></tr>
+<tr><td>3 — Create the Lakehouse table</td><td><code>biglake_table</code> with 13-field schema and connection; “Assessment completed!”</td><td>20/20</td></tr>
+<tr><td>4 — Create the external table</td><td><code>external_table</code> initially has no connection; “Assessment completed!”</td><td>10/10</td></tr>
+<tr><td>5 — Update external to Lakehouse</td><td>Details shows <code>&lt;PROJECT_ID&gt;.us.my-connection</code>; “Assessment completed!”</td><td>20/20</td></tr>
+<tr><td><b>Total</b></td><td><b>All checks passed on December 6, 2026</b></td><td><b>100/100</b></td></tr>
+</tbody></table>
+
+<div class="pagebreak"></div>
+<h2>Troubleshooting and current UI drift</h2>
+<table class="long">
+<thead><tr><th style="width:28%">Symptom</th><th style="width:30%">Cause</th><th>Verified recovery / expected behavior</th></tr></thead>
+<tbody>
+<tr><td>Cannot find “BigLake” or “Vertex AI” in <code>+ Add data</code></td><td>2026 BigQuery Studio consolidated Cloud Resource connections under <b>Agent Platform</b>.</td><td>Search <b>Agent Platform</b> → click <b>BigQuery Federation</b> → select <b>Agent Platform remote models, remote functions, Lakehouse and Spanner (Cloud Resource)</b>.</td></tr>
+<tr><td>SQL editor ignores typing</td><td>First-use Cloud Platform terms dialog or account chooser is overlaying the editor.</td><td>Cancel account chooser, accept terms as the student, then click directly inside the editor and verify the complete SQL before Run.</td></tr>
+<tr><td><code>No credentialed accounts</code> after Cloud Shell authorization</td><td>Fresh Cloud Shell machine did not receive automatic CLI credentials.</td><td>Complete OAuth as the temporary student; enforce <code>login_hint</code> and confirm <code>hd=qwiklabs.net</code>. Never substitute another account.</td></tr>
+<tr><td>OAuth callback names a non-student identity</td><td>Multi-account browser selected the wrong identity.</td><td>Reject the callback. Retry with <code>gcloud auth login &lt;STUDENT_EMAIL&gt; --force --no-browser</code>; use no resulting commands until the final login line is correct.</td></tr>
+<tr><td>IAM requires a condition</td><td>Lab project policy uses <code>allow_only_curriculum_roles</code>.</td><td>Select the existing condition permitting <code>roles/storage.objectViewer</code>; do not remove the condition or pick None.</td></tr>
+<tr><td>Checkpoint 3 fails even though <code>biglake_table</code> exists</td><td>Forgot to check <b>Create a Lakehouse table using a Cloud Resource connection</b> or Monaco paste corrupted JSON schema.</td><td>Verify <code>Details</code> carries the <b>Lakehouse</b> badge and <code>us.my-connection</code>, and <code>Schema</code> lists all 13 columns cleanly.</td></tr>
+<tr><td><code>TypeError: argument of type 'NoneType'...</code> during table creation</td><td>The generated definition was empty in the failed combined CLI attempt.</td><td>Confirm the table does not exist, write complete definition JSON including connection, and rerun <code>bq mk</code>.</td></tr>
+<tr><td>Backtick table name becomes <code>command not found</code></td><td>Bash command substitution inside double-quoted SQL.</td><td>Enclose the whole SQL statement in single quotes.</td></tr>
+<tr><td><code>RequestsDependencyWarning</code></td><td>Cloud Shell <code>bq</code> dependency-version mismatch.</td><td>Non-fatal in this run. Check command exit status and actual resource/job state.</td></tr>
+<tr><td>Validator says 0 B for external table</td><td>External query estimate differs from executed accounting.</td><td>Expected. Uncached jobs measured 6.33 KB or 31.03 KB and billed the 10 MB minimum.</td></tr>
+<tr><td>Identical rerun shows <code>0 B (results cached)</code></td><td>BigQuery 24-hour result cache.</td><td>This is valid. For fresh metrics, disable cache or change the SQL text with a unique comment.</td></tr>
+<tr><td><code>SELECT *</code> fails with Access Denied after Task 5</td><td>Expected policy-tag enforcement on <code>address</code>, <code>phone</code>, and <code>postal_code</code>.</td><td>Use <code>SELECT * EXCEPT(address, phone, postal_code)</code> or have a governance admin grant Fine-Grained Reader.</td></tr>
+<tr><td>Connection ID looks longer than the manual</td><td>Console now displays a fully qualified ID and a Lakehouse badge.</td><td><code>&lt;PROJECT_ID&gt;.us.my-connection</code> (or <code>&lt;PROJECT_NUMBER&gt;.us.my-connection</code>) is the expected 2026 form of <code>us.my-connection</code>.</td></tr>
+<tr><td>Metadata caching notice appears</td><td>External tables have metadata caching disabled by default.</td><td>Optional performance feature; not required for this lab and not a failure.</td></tr>
+<tr><td>Students can still open CSV directly in GCS</td><td>Direct storage permissions bypass BigQuery governance.</td><td>After migration, remove direct Cloud Storage access from end-users and route all reads through Lakehouse tables.</td></tr>
+</tbody></table>
+
+<div class="note"><b>Instructor verdict:</b> verified end-to-end on December 6, 2026 using only the temporary student account/project. All required tasks, the official CLI update sequence, both policy-query outcomes, resource details, measured job metrics, and all five activity checks passed with a total of <b>100/100</b>. <span style="white-space:nowrap">No optional challenge exists in the November 12, 2026 manual.</span> No lab result remains unverified. The trainer instance remains running for practice.</div>
+<p class="sub" style="margin-top:6mm">Evidence package prepared for Imran Ahmad’s Google / Northwell Health delivery on December 8, 2026. Dynamic IDs shown in screenshots belong to the dry-run only; students must use their own temporary project, bucket, taxonomy, connection service account, and credentials.</p>
+</body>
+</html>

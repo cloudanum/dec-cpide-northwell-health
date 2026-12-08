@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lab 02 Walkthrough — Datastream: PostgreSQL Replication to BigQuery</title>
+<style>
+  @page { size: letter; margin: 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; color: #1f2937; font-size: 10.2pt; line-height: 1.46; margin: 0; }
+  .gbar { height: 4px; display: flex; margin-bottom: 4mm; border-radius: 2px; overflow: hidden; }
+  .gbar div { flex: 1; }
+  .hero-header { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #f8fafc; border-radius: 8px; padding: 5mm 6mm; margin-bottom: 4mm; page-break-inside: avoid; }
+  .hero-kicker { font-size: 8.5pt; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #93c5fd; margin-bottom: 1.5mm; }
+  h1 { font-size: 18pt; color: #ffffff; margin: 0 0 2mm 0; line-height: 1.2; }
+  .hero-meta { font-size: 9pt; color: #dbeafe; line-height: 1.45; }
+  .score-pill { display: inline-block; background: #16a34a; color: #ffffff; font-weight: 700; font-size: 9pt; padding: 0.8mm 3mm; border-radius: 999px; margin-top: 2mm; }
+  h2 { font-size: 13pt; color: #174ea6; border-bottom: 2px solid #1a73e8; padding-bottom: 1mm; margin: 7mm 0 3mm 0; page-break-after: avoid; }
+  h3 { font-size: 11pt; color: #1a73e8; margin: 4.5mm 0 2mm 0; page-break-after: avoid; }
+  code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.8pt; background: #f1f5f9; color: #0f172a; padding: 0.2mm 1.2mm; border-radius: 3px; border: 1px solid #e2e8f0; }
+  pre { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.5pt; background: #0f172a; color: #f8fafc; border-left: 4px solid #3b82f6; border-radius: 5px; padding: 3mm 4mm; white-space: pre-wrap; word-break: break-word; page-break-inside: avoid; margin: 2mm 0 3mm 0; }
+  img { max-width: 100%; border: 1px solid #cbd5e1; border-radius: 5px; margin: 2mm 0; page-break-inside: avoid; display: block; }
+  .cap { font-size: 8.6pt; color: #475569; margin: -0.5mm 0 3.5mm 0; font-style: italic; }
+  .note { background: #eff6ff; border-left: 4px solid #2563eb; padding: 2.5mm 4mm; margin: 3mm 0; border-radius: 0 5px 5px 0; page-break-inside: avoid; }
+  .warn { background: #fffbeb; border-left: 4px solid #d97706; padding: 2.5mm 4mm; margin: 3mm 0; border-radius: 0 5px 5px 0; page-break-inside: avoid; }
+  .result { background: #f0fdf4; border-left: 4px solid #16a34a; padding: 2.5mm 4mm; margin: 3mm 0; border-radius: 0 5px 5px 0; page-break-inside: avoid; }
+  .pitfall-panel { background: #fef2f2; border: 1.5px solid #f87171; border-left: 6px solid #dc2626; border-radius: 6px; padding: 4mm 5mm; margin: 4mm 0 5mm 0; }
+  .pitfall-panel-title { font-size: 12pt; font-weight: 800; color: #991b1b; margin: 0 0 2mm 0; text-transform: uppercase; letter-spacing: 0.4px; }
+  .pitfall-list { margin: 2mm 0 0 0; padding-left: 5mm; }
+  .pitfall-list li { margin-bottom: 2.2mm; page-break-inside: avoid; }
+  .pf-badge { display: inline-block; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; font-size: 8pt; font-weight: 700; padding: 0.1mm 1.8mm; border-radius: 3px; margin-right: 1.5mm; text-transform: uppercase; }
+  .svg-box { background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 3mm 4mm; margin: 3mm 0 4mm 0; page-break-inside: avoid; }
+  .svg-title { font-size: 9pt; font-weight: 700; color: #1e40af; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 2mm; }
+  table { border-collapse: collapse; margin: 2mm 0 4mm 0; font-size: 9pt; page-break-inside: avoid; width: 100%; }
+  th { background: #1e40af; color: #fff; padding: 1.6mm 3mm; text-align: left; }
+  td { border: 1px solid #cbd5e1; padding: 1.4mm 3mm; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .kpi { display: inline-block; background: #dcfce7; color: #14532d; border: 1px solid #86efac; border-radius: 4px; padding: 0.5mm 2.5mm; font-size: 8.6pt; font-weight: 600; margin-right: 1.8mm; margin-top: 1mm; }
+  .pat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; margin: 2.5mm 0; page-break-inside: avoid; }
+  .pat-good { background: #f0fdf4; border: 1px solid #86efac; border-top: 3.5px solid #16a34a; border-radius: 5px; padding: 3mm 3.5mm; }
+  .pat-bad { background: #fef2f2; border: 1px solid #fca5a5; border-top: 3.5px solid #dc2626; border-radius: 5px; padding: 3mm 3.5mm; }
+  .pat-tag-good { font-size: 8pt; font-weight: 800; color: #15803d; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 1mm; }
+  .pat-tag-bad { font-size: 8pt; font-weight: 800; color: #b91c1c; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 1mm; }
+  .pagebreak { page-break-before: always; }
+  .tall { max-height: 155mm; width: auto; margin: 2mm auto; }
+  .banner-img { max-width: 145mm; margin: 2mm 0; }
+</style>
+</head>
+<body>
+
+<div class="gbar">
+  <div style="background:#4285F4"></div>
+  <div style="background:#EA4335"></div>
+  <div style="background:#FBBC04"></div>
+  <div style="background:#34A853"></div>
+</div>
+
+<div class="hero-header">
+  <div class="hero-kicker">CPIDE &middot; Google Cloud &times; Northwell Health &middot; Lab 02 Walkthrough</div>
+  <h1>Datastream: PostgreSQL Replication to BigQuery</h1>
+  <div class="hero-meta">
+    <b>Delivery:</b> Dec 8, 2026 (9:00 AM&ndash;5:00 PM ET) &nbsp;&bull;&nbsp;
+    <b>Instructor:</b> Imran Ahmad &nbsp;&bull;&nbsp;
+    <b>Trainer Lab:</b> #2341 / GSP1052 &nbsp;&bull;&nbsp;
+    <b>Estimated:</b> 45 min &nbsp;&bull;&nbsp;
+    <b>Level:</b> Introductory<br>
+    <b>Verified Environment:</b> Project <code>qwiklabs-gcp-00-75515b802353</code> &nbsp;&bull;&nbsp; Student account <code>student-01-e39f26d24c9d@qwiklabs.net</code> &nbsp;&bull;&nbsp; Required Datastream/BigQuery region <code>europe-west4</code> (from <code>default_zone = europe-west4-c</code>)
+  </div>
+  <div class="score-pill">Verified Trainer Activity Score: 100 / 100 (Step 1: 50/50 &bull; Step 2: 50/50)</div>
+</div>
+
+<div class="note"><b>How to use this guide.</b> Steps align with the <a href="official-instructions.md">official lab instructions</a> and are enriched with live verification from the temporary lab student account (Dec 6&ndash;7, 2026). <b>Blue boxes</b> explain 2026 Google Cloud console UI drift and engineering concepts; <b>green boxes</b> report exact measured outputs and job telemetry; <b>red/amber boxes</b> document real pitfalls encountered and resolved during live execution. Replace placeholders such as <code>&lt;PROJECT_ID&gt;</code>, <code>&lt;REGION&gt;</code>, and <code>&lt;ROOT_PASSWORD&gt;</code> with your assigned lab values; no passwords or credentials are reproduced anywhere in this package.</div>
+
+<h2>End-to-End CDC Pipeline Architecture</h2>
+<p>Instead of polling tables with heavy batch queries, Datastream consumes PostgreSQL Write-Ahead Log (WAL) changes continuously via the native <code>pgoutput</code> logical decoding plugin and streams both historical backfill rows and ongoing DML mutations into BigQuery's Storage Write API Upsert Stream in <b>Merge</b> mode.</p>
+
+<div class="svg-box">
+  <div class="svg-title">Architecture: Cloud SQL PostgreSQL 14 Logical Decoding &rarr; Datastream (europe-west4) &rarr; BigQuery Merge CDC</div>
+  <svg viewBox="0 0 980 285" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Datastream PostgreSQL to BigQuery CDC Architecture">
+    <defs>
+      <linearGradient id="pgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#eff6ff"/>
+        <stop offset="100%" stop-color="#dbeafe"/>
+      </linearGradient>
+      <linearGradient id="dsGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ecfdf5"/>
+        <stop offset="100%" stop-color="#d1fae5"/>
+      </linearGradient>
+      <linearGradient id="bqGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fefce8"/>
+        <stop offset="100%" stop-color="#fef08a"/>
+      </linearGradient>
+      <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+      </marker>
+      <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#047857"/>
+      </marker>
+    </defs>
+
+    <!-- Source Box: Cloud SQL PostgreSQL 14 -->
+    <rect x="14" y="18" width="290" height="246" rx="10" fill="url(#pgGrad)" stroke="#2563eb" stroke-width="2"/>
+    <text x="28" y="42" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1e3a8a">1. Cloud SQL for PostgreSQL 14.25</text>
+    <text x="28" y="59" font-family="Menlo, monospace" font-size="10.5" fill="#334155">Instance: postgres-db (2 vCPU, 10 GB)</text>
+
+    <rect x="28" y="72" width="262" height="52" rx="6" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+    <text x="38" y="91" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#0f172a">Operational Table: test.example_table</text>
+    <text x="38" y="108" font-family="Menlo, monospace" font-size="10" fill="#475569">PK: id SERIAL | REPLICA IDENTITY DEFAULT</text>
+
+    <rect x="28" y="134" width="262" height="64" rx="6" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+    <text x="38" y="152" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#1d4ed8">WAL Logical Decoding (pgoutput)</text>
+    <text x="38" y="169" font-family="Menlo, monospace" font-size="10" fill="#334155">Flag: cloudsql.logical_decoding = on</text>
+    <text x="38" y="185" font-family="Menlo, monospace" font-size="9" fill="#334155">Pub: test_publication | Slot: test_replication</text>
+
+    <rect x="28" y="208" width="262" height="42" rx="6" fill="#eff6ff" stroke="#60a5fa" stroke-width="1.2" stroke-dasharray="4,3"/>
+    <text x="38" y="225" font-family="Helvetica, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#1e40af">Authorized Networks (5x /32 CIDRs)</text>
+    <text x="38" y="241" font-family="Menlo, monospace" font-size="9.5" fill="#475569">34.91.152.13/32 .. 35.204.21.106/32 (ew4)</text>
+
+    <!-- Connector 1 -->
+    <line x1="306" y1="98" x2="366" y2="98" stroke="#1d4ed8" stroke-width="2.4" marker-end="url(#arrowBlue)"/>
+    <text x="336" y="89" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="bold" fill="#1e40af">Snapshot</text>
+    <line x1="306" y1="166" x2="366" y2="166" stroke="#1d4ed8" stroke-width="2.4" marker-end="url(#arrowBlue)"/>
+    <text x="336" y="157" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="bold" fill="#1e40af">WAL CDC</text>
+
+    <!-- Middle Box: Datastream -->
+    <rect x="370" y="18" width="276" height="246" rx="10" fill="url(#dsGrad)" stroke="#059669" stroke-width="2"/>
+    <text x="384" y="42" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#065f46">2. Datastream Serverless CDC</text>
+    <text x="384" y="59" font-family="Menlo, monospace" font-size="10.5" fill="#334155">Region: europe-west4 (Netherlands)</text>
+
+    <rect x="384" y="72" width="248" height="48" rx="6" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.5"/>
+    <text x="394" y="90" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" fill="#0f172a">Connection Profiles (ew4)</text>
+    <text x="394" y="106" font-family="Menlo, monospace" font-size="10" fill="#475569">postgres-cp (IP Allowlist) &rarr; bigquery-cp</text>
+
+    <rect x="384" y="130" width="248" height="72" rx="6" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.5"/>
+    <text x="394" y="149" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#047857">Stream: test-stream (Running)</text>
+    <text x="394" y="166" font-family="Menlo, monospace" font-size="10" fill="#334155">&bull; Automatic Backfill (16 max conns)</text>
+    <text x="394" y="182" font-family="Menlo, monospace" font-size="10" fill="#334155">&bull; Continuous CDC: INSERT/UPDATE/DELETE</text>
+    <text x="394" y="196" font-family="Menlo, monospace" font-size="8.8" fill="#065f46">&bull; Scope: ONLY schema "test" (10/10 Validated)</text>
+
+    <rect x="384" y="212" width="248" height="38" rx="6" fill="#dcfce7" stroke="#34d399" stroke-width="1.2"/>
+    <text x="394" y="235" font-family="Helvetica, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#065f46">30 Events Processed &bull; 0 Unsupported</text>
+
+    <!-- Connector 2 -->
+    <line x1="648" y1="142" x2="708" y2="142" stroke="#047857" stroke-width="2.6" marker-end="url(#arrowGreen)"/>
+    <text x="678" y="128" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="bold" fill="#065f46">Write API</text>
+    <text x="678" y="158" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#047857">Upsert Stream</text>
+
+    <!-- Destination Box: BigQuery -->
+    <rect x="712" y="18" width="254" height="246" rx="10" fill="url(#bqGrad)" stroke="#ca8a04" stroke-width="2"/>
+    <text x="726" y="42" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#854d0e">3. BigQuery Analytics</text>
+    <text x="726" y="59" font-family="Menlo, monospace" font-size="10.5" fill="#334155">Dataset: test (europe-west4)</text>
+
+    <rect x="726" y="72" width="226" height="62" rx="6" fill="#ffffff" stroke="#facc15" stroke-width="1.5"/>
+    <text x="736" y="91" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#0f172a">Table: test.example_table</text>
+    <text x="736" y="108" font-family="Menlo, monospace" font-size="9.8" fill="#334155">PRIMARY KEY (id) NOT ENFORCED</text>
+    <text x="736" y="123" font-family="Menlo, monospace" font-size="9.8" fill="#b45309">Write Mode: Merge | Staleness: 0s</text>
+
+    <rect x="726" y="144" width="226" height="58" rx="6" fill="#ffffff" stroke="#facc15" stroke-width="1.5"/>
+    <text x="736" y="162" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" fill="#854d0e">CDC Provenance &amp; Watermark</text>
+    <text x="736" y="178" font-family="Menlo, monospace" font-size="8.6" fill="#475569">datastream_metadata.{uuid,source_timestamp}</text>
+    <text x="736" y="193" font-family="Menlo, monospace" font-size="9.5" fill="#475569">upsert_stream_apply_watermark</text>
+
+    <rect x="726" y="212" width="226" height="38" rx="6" fill="#fef9c3" stroke="#eab308" stroke-width="1.2"/>
+    <text x="736" y="235" font-family="Helvetica, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#713f12">4 Backfill &rarr; 6 Final CDC Rows</text>
+  </svg>
+</div>
+
+<div class="pagebreak"></div>
+<div class="pitfall-panel">
+  <div class="pitfall-panel-title">&#9888; Critical Pitfalls to Avoid in Lab 02 (Read Before Task 1!)</div>
+  <p style="margin:0 0 2mm 0; font-size:9.6pt;">Every pitfall below was directly observed and verified in the live 2026 Google Cloud console during dry-run testing:</p>
+  <ol class="pitfall-list">
+    <li><span class="pf-badge">Pitfall #1 &bull; Score Cap Trap</span><b>Blank Region Placeholder (<code>europe-west4</code> vs. <code>europe-west1</code> / <code>us-east4</code>):</b> In several lab environments, the official instructions render blank strings where the region belongs (for example, <code>For Region, select .</code>). Creating Datastream profiles and streams in the wrong region lets replication run functionally, yet <b>caps Step 2 at 40/50 (90/100)</b>! Always derive the exact target region from your lab's provisioned zone (here <code>default_zone = europe-west4-c</code> &rarr; region <code>europe-west4</code>) and authorize all five regional Datastream public IPs with the <code>/32</code> CIDR suffix on Cloud SQL.</li>
+    <li><span class="pf-badge">Pitfall #2 &bull; 2026 UI Drift</span><b>Cloud SQL &amp; Datastream Wizard Defaults Trap:</b> The Cloud SQL wizard now defaults to <b>Enterprise Plus</b>, <b>PostgreSQL 18</b>, <b>8 vCPU / 64 GB</b>, multi-zone HA, SSL-only connections, and a strict password policy. Switch to <b>Enterprise &rarr; Sandbox</b>, <b>PostgreSQL 14</b>, <b>Single zone</b>, <b>2 vCPU / 10 GB</b>, allow unencrypted connections (required for <code>Encryption: None</code>), and disable the password policy if needed. Also note that in the Datastream stream wizard, <code>Apache Iceberg tables in BigQuery</code> appears <i>above</i> standard <code>BigQuery</code> in the Destination type dropdown&mdash;select standard <b>BigQuery</b>.</li>
+    <li><span class="pf-badge">Pitfall #3 &bull; SQL Batch Abort</span><b>Cloud SQL Studio Multi-Statement Transaction Error:</b> Running <code>INSERT</code>/DDL statements and <code>SELECT PG_CREATE_LOGICAL_REPLICATION_SLOT(...)</code> in a single Cloud SQL Studio execution aborts the entire batch with <code>pq: cannot create logical replication slot in transaction that has performed writes</code>. Execute the schema/seed/publication batch first, then run <code>PG_CREATE_LOGICAL_REPLICATION_SLOT</code> alone in a separate execution.</li>
+    <li><span class="pf-badge">Pitfall #4 &bull; Network Default</span><b>Connectivity Method Defaulting to <code>Private connectivity</code>:</b> Step 3 of the <code>postgres-cp</code> wizard defaults to <b>Private connectivity</b>. You must explicitly open the <b>Connectivity method</b> dropdown and select <b>IP allowlisting</b>.</li>
+    <li><span class="pf-badge">Pitfall #5 &bull; 15-Min Lag</span><b>Forgetting <code>Staleness limit = 0 seconds</code>:</b> Step 5 of the Datastream stream wizard defaults BigQuery table <code>max_staleness</code> to <b>15 minutes</b>, hiding newly replicated CDC updates/deletes from BigQuery queries unless you explicitly select <b>0 seconds</b>.</li>
+    <li><span class="pf-badge">Pitfall #6 &bull; Silent Idle Stream</span><b><code>Create &amp; Start</code> Leaving Stream <code>Not started</code> &amp; Stale <code>Creating...</code> Spinners:</b> Connection profile forms frequently stay stuck on a <code>Creating...</code> spinner after creation completes&mdash;refresh the Connection profiles list rather than resubmitting. Furthermore, clicking <b>Create &amp; Start</b> on <code>test-stream</code> repeatedly created the stream in <b>Not started</b> state (observed in both <code>europe-west1</code> and <code>europe-west4</code>); open <code>test-stream</code> and click <b>Start</b> explicitly, then reload until status shows <b>Running</b>.</li>
+    <li><span class="pf-badge">Pitfall #7 &bull; Schema Scope</span><b>Selecting All Schemas Instead of Only <code>test</code> (or Existing Dataset Region Mismatch):</b> Checking <code>Select all rows</code> includes <code>information_schema</code>, <code>pg_catalog</code>, <code>pg_toast</code>, and <code>public</code>, cluttering BigQuery or failing validation. Check <b>only</b> the <code>test</code> schema (<code>1 schema</code>), and if you ever recreate a stream in a new region, drop any stale <code>test</code> dataset from the old region first so <code>BigQuery dynamic dataset location</code> validation passes.</li>
+  </ol>
+</div>
+
+<div class="pagebreak"></div>
+<h2>Setup and Measured Lab Environment</h2>
+<ol>
+  <li>Start the lab and sign in to the Google Cloud console in an Incognito window using only the temporary <code>student-*@qwiklabs.net</code> credentials. Verify the top project picker shows your assigned <code>qwiklabs-gcp-*</code> project ID.</li>
+  <li>Check your lab's assigned region/zone before creating resources. In this verified run, project <code>qwiklabs-gcp-00-75515b802353</code> provisioned with <code>default_zone = europe-west4-c</code>, making <code>europe-west4</code> (Netherlands) the required region for Datastream connection profiles, the stream, and the BigQuery dataset.</li>
+  <li>The trainer instance lease was extended via per-instance <code>update_duration</code> so resources remained live throughout testing (<code>AWS State: RUNNING</code>, <code>AWS CF State: CREATE_COMPLETE</code>) and was left running upon completion.</li>
+</ol>
+<div class="warn"><b>Cloud Shell fallback observed in this run.</b> In this instance, Cloud Shell returned <code>ERROR: (gcloud.services.enable) You do not currently have an active account selected</code> and <code>No credentialed accounts</code> even after accepting terms and restarting the shell. Using the <b>Cloud SQL console</b> + <b>Cloud SQL Studio</b> provided a 100% equivalent, student-account-only path that earned full marks (<b>100/100</b>). Both the official <code>gcloud</code> CLI and the verified console path are documented below.</div>
+
+<h2>Task 1. Create and Prepare the PostgreSQL Database for Replication</h2>
+<h3>1. Enable the Cloud SQL Admin API and create <code>postgres-db</code></h3>
+<p>In Cloud Shell (when authenticated), enable the API and create the PostgreSQL 14 instance with logical decoding enabled and your region's five Datastream public IPs authorized:</p>
+<pre>gcloud services enable sqladmin.googleapis.com
+
+POSTGRES_INSTANCE=postgres-db
+# Official Datastream public IPs for europe-west4:
+DATASTREAM_IPS="34.91.152.13/32,35.204.79.99/32,34.90.129.65/32,34.90.22.40/32,35.204.21.106/32"
+
+gcloud sql instances create ${POSTGRES_INSTANCE} \
+    --database-version=POSTGRES_14 \
+    --cpu=2 --memory=10GB \
+    --authorized-networks=${DATASTREAM_IPS} \
+    --region=&lt;REGION&gt; \
+    --root-password=&lt;ROOT_PASSWORD&gt; \
+    --database-flags=cloudsql.logical_decoding=on</pre>
+
+<div class="note"><b>Console creation &amp; regional IP allowlist verification.</b> In the Cloud SQL create wizard, select <b>Enterprise &rarr; Sandbox</b>, <b>PostgreSQL 14</b>, <b>Single zone</b>, <b>2 vCPU / 10 GB</b>, add database flag <code>cloudsql.logical_decoding = on</code>, allow unencrypted connections, and add the five regional Datastream <code>/32</code> CIDRs under <b>Connections &rarr; Networking &rarr; Authorized networks</b>. Note that Cloud SQL can reside in any reachable region as long as the <b>Datastream stream's regional egress IPs</b> are authorized on <code>postgres-db</code>.</div>
+
+<img src="screenshots/w01-cloud-sql-overview.png" alt="Cloud SQL postgres-db overview">
+<p class="cap">Verified Cloud SQL instance <code>postgres-db</code>: PostgreSQL 14.25, Enterprise edition, 2 vCPU, 10 GB RAM, single-zone.</p>
+
+<img src="screenshots/w01b-cloud-sql-flag-decoding.png" alt="Cloud SQL logical decoding flag enabled">
+<p class="cap">Verified database flag under Configurations: <code>cloudsql.logical_decoding = on</code>, enabling PostgreSQL WAL logical replication.</p>
+
+<img src="screenshots/w02-cloud-sql-connections-ew4.png" alt="Cloud SQL authorized networks for europe-west4 Datastream">
+<p class="cap">Verified Connections summary: Public IP <code>34.156.112.204</code> (port <code>5432</code>), all five <code>europe-west4</code> Datastream <code>/32</code> CIDRs authorized, and SSL-only disabled for lab <code>Encryption: None</code>.</p>
+
+<h3>2. Seed <code>test.example_table</code> and configure publication</h3>
+<p>Connect via <code>gcloud sql connect postgres-db --user=postgres</code> or open <b>Cloud SQL &rarr; postgres-db &rarr; Cloud SQL Studio</b> (sign in to database <code>postgres</code>) and execute:</p>
+<pre>CREATE SCHEMA IF NOT EXISTS test;
+
+CREATE TABLE IF NOT EXISTS test.example_table (
+  id SERIAL PRIMARY KEY,
+  text_col VARCHAR(50),
+  int_col INT,
+  date_col TIMESTAMP
+);
+
+ALTER TABLE test.example_table REPLICA IDENTITY DEFAULT;
+
+INSERT INTO test.example_table (text_col, int_col, date_col) VALUES
+('hello', 0, '2020-01-01 00:00:00'),
+('goodbye', 1, NULL),
+('name', -987, NOW()),
+('other', 2786, '2021-01-01 00:00:00');
+
+CREATE PUBLICATION test_publication FOR ALL TABLES;
+ALTER USER POSTGRES WITH REPLICATION;</pre>
+
+<h3>3. Create the logical replication slot in a separate execution</h3>
+<p>Clear the Cloud SQL Studio editor (or open a new query tab) and run the slot creation statement <b>by itself</b>:</p>
+<pre>SELECT PG_CREATE_LOGICAL_REPLICATION_SLOT('test_replication', 'pgoutput');</pre>
+
+<div class="warn"><b>Observed error when combining DML + slot creation (Pitfall #3).</b> Running <code>INSERT</code> and <code>PG_CREATE_LOGICAL_REPLICATION_SLOT</code> together in one Cloud SQL Studio batch failed with: <code>Execution failed. All statements are aborted. Details: pq: cannot create logical replication slot in transaction that has performed writes</code>. Splitting the slot creation into its own statement succeeded immediately in <b>22.2 ms</b>.</div>
+<img src="screenshots/s03-slot-transaction-error.png" alt="Cloud SQL Studio multi-statement slot creation error">
+<p class="cap">Observed multi-statement transaction abort in Cloud SQL Studio before splitting the logical replication slot command.</p>
+
+<p>Verify the logical replication slot in <code>pg_replication_slots</code> and confirm the four seeded rows:</p>
+<pre>SELECT slot_name, plugin, slot_type, active, restart_lsn FROM pg_replication_slots;
+SELECT * FROM test.example_table ORDER BY id;</pre>
+
+<img src="screenshots/w03-cloud-sql-studio-slot.png" alt="Verified pg_replication_slots in Cloud SQL Studio">
+<p class="cap">Verified slot <code>test_replication</code> using plugin <code>pgoutput</code> (<code>logical</code>, <code>restart_lsn = 0/54005D28</code>, <code>1.9 ms</code>).</p>
+
+<div class="result"><b>Measured source seed output (1.6 ms, 4 rows):</b>
+<table>
+  <tr><th>id</th><th>text_col</th><th>int_col</th><th>date_col (UTC)</th></tr>
+  <tr><td>1</td><td>hello</td><td>0</td><td>2020-01-01T00:00:00Z</td></tr>
+  <tr><td>2</td><td>goodbye</td><td>1</td><td><i>NULL</i></td></tr>
+  <tr><td>3</td><td>name</td><td>-987</td><td>2026-12-07T03:00:34.386989Z</td></tr>
+  <tr><td>4</td><td>other</td><td>2786</td><td>2021-01-01T00:00:00Z</td></tr>
+</table></div>
+<img src="screenshots/w04-cloud-sql-studio-four-rows.png" alt="Four initial rows in Cloud SQL Studio">
+<p class="cap">Verified four seed rows in <code>test.example_table</code> prior to starting the <code>europe-west4</code> Datastream backfill.</p>
+
+<div class="result"><b>Trainer Activity Check &mdash; Step 1 (50 / 50 points):</b><br>
+<code>Running Step successful. Time =&gt; 0.712904298 Points =&gt; 50 Message =&gt; Assessment Completed!</code></div>
+<img class="banner-img" src="screenshots/w09a-step1-50-points.png" alt="Step 1 assessment completed 50 points">
+
+<div class="pagebreak"></div>
+<h2>Task 2. Create Datastream Resources in <code>europe-west4</code> and Start Replication</h2>
+<h3>1. Create the PostgreSQL connection profile (<code>postgres-cp</code>)</h3>
+<ol>
+  <li>Navigate to <b>Analytics &rarr; Datastream &rarr; Connection profiles</b> (click <b>Enable</b> if prompted).</li>
+  <li>Click <b>Create profile &rarr; PostgreSQL</b>. Enter name and ID <code>postgres-cp</code> and select region <b><code>europe-west4 (Netherlands)</code></b> (matching your lab's <code>default_zone</code> region).</li>
+  <li>Enter your Cloud SQL public IP (<code>34.156.112.204</code> in this run), port <code>5432</code>, username <code>postgres</code>, manual password <code>&lt;ROOT_PASSWORD&gt;</code>, and database <code>postgres</code>. Click <b>Continue</b>.</li>
+  <li>Set <b>Encryption type</b> to <b>None</b> and click <b>Continue</b>.</li>
+  <li>Set <b>Connectivity method</b> to <b>IP allowlisting</b> (overriding the <code>Private connectivity</code> default), click <b>Continue</b>, click <b>Run test</b>, verify <b>Test passed</b>, and click <b>Create</b>.</li>
+</ol>
+<img src="screenshots/w05-postgres-cp-test-passed-ew4.png" alt="PostgreSQL connection profile test passed in europe-west4">
+<p class="cap">Verified <code>postgres-cp</code> connectivity test in <code>europe-west4</code>: Encryption <code>None</code>, <code>IP allowlisting</code>, <b>Test passed</b>.</p>
+
+<h3>2. Create the BigQuery connection profile (<code>bigquery-cp</code>)</h3>
+<ol>
+  <li>Click <b>Create profile &rarr; BigQuery</b>, set name and ID to <code>bigquery-cp</code>, select region <b><code>europe-west4 (Netherlands)</code></b>, and click <b>Create</b>.</li>
+  <li>If the form stays on <code>Creating...</code> (Pitfall #6), reload the <b>Connection profiles</b> page to confirm both profiles are active in <code>europe-west4 (Netherlands)</code>.</li>
+</ol>
+<img src="screenshots/w06-connection-profiles-ew4.png" alt="Both Datastream connection profiles in europe-west4">
+<p class="cap">Verified Connection profiles table: both <code>bigquery-cp</code> and <code>postgres-cp</code> provisioned in <code>europe-west4 (Netherlands)</code> and attached to <code>1 stream</code>.</p>
+
+<h3>3. Create, validate, and start <code>test-stream</code></h3>
+<ol>
+  <li>Open <b>Streams &rarr; Create stream</b>. Enter name and ID <code>test-stream</code>, region <b><code>europe-west4 (Netherlands)</code></b>, source type <b>PostgreSQL</b>, and destination type <b>BigQuery</b> (do <i>not</i> choose <code>Apache Iceberg tables in BigQuery</code>). Click <b>Continue</b>.</li>
+  <li>Select source profile <code>postgres-cp</code> and click <b>Continue</b>.</li>
+  <li>Enter replication slot <code>test_replication</code> and publication <code>test_publication</code>. Under <b>Objects to include</b>, check <b>only</b> the <code>test</code> schema (<code>1 schema</code>). Click <b>Continue</b>.</li>
+  <li>Select destination profile <code>bigquery-cp</code> and click <b>Continue</b>.</li>
+  <li>Select <b>Dataset for each schema</b>, location type <b>Region</b> = <b><code>europe-west4 (Netherlands)</code></b>, write mode <b>Merge</b>, and <b>Staleness limit = 0 seconds</b> (overriding the 15-minute default). Click <b>Continue</b>.</li>
+  <li>Click <b>Run validation</b> and confirm all <b>10 checks report <code>Validated</code></b> before clicking <b>Create &amp; Start</b>.</li>
+</ol>
+
+<div class="result"><b>All 10 stream pre-flight checks passed (<code>Validation run complete</code>):</b> PostgreSQL connectivity, supported PostgreSQL version, database encoding, backfill permissions, logical decoding configuration, replication slot status, publication, BigQuery API enabled, BigQuery permissions, and BigQuery dynamic dataset location.</div>
+<img src="screenshots/w07-stream-validation-ew4.png" alt="Review stream details in europe-west4">
+<p class="cap">Verified <code>test-stream</code> review summary in <code>europe-west4 (Netherlands)</code>: <code>postgres-cp</code> &rarr; <code>bigquery-cp</code>, 1 schema, Automatic backfill, Merge mode.</p>
+<img class="tall" src="screenshots/s07-stream-validation.png" alt="Ten green Datastream validation checks">
+<p class="cap">All ten Datastream validation checks green (<code>Validated</code>) prior to stream launch.</p>
+
+<h3>4. Recover from <code>Not started</code> and verify 100/100 Assessment Score</h3>
+<div class="warn"><b>Observed <code>Not started</code> state after <code>Create &amp; Start</code> (Pitfall #6).</b> Immediately after confirming <b>Create and start</b>, the Streams list showed <code>test-stream</code> as <b>Not started</b>, and running Step 2 returned <code>Points =&gt; 40 Message =&gt; Please start the "test-stream" stream.</code> Opening <code>test-stream</code> and clicking <b>Start</b> transitioned the stream through <code>Starting...</code> (~60 s) to <b>Running</b>, immediately unlocking all 50 Step 2 points!</div>
+<img src="screenshots/w08-stream-not-started-pitfall.png" alt="Stream created in Not started state">
+<p class="cap">Observed Pitfall #6: <code>test-stream</code> landed in <code>Not started</code> right after <code>Create &amp; Start</code>; click <b>Start</b> explicitly.</p>
+
+<table>
+  <tr><th>Step 2 Diagnostic Progression</th><th>Score</th><th>Exact Trainer Assessment Message</th></tr>
+  <tr><td>Initial run in wrong region (<code>europe-west1</code>)</td><td>40 / 50</td><td><code>Please create a Datastream connection profile named "bigquery-cp" with the specified configuration.</code></td></tr>
+  <tr><td>After creating <code>bigquery-cp</code> in <code>europe-west4</code></td><td>40 / 50</td><td><code>Please create a Datastream connection profile named "postgres-cp" with the specified configuration.</code></td></tr>
+  <tr><td>After creating <code>postgres-cp</code> &amp; <code>test-stream</code> (<code>Not started</code>)</td><td>40 / 50</td><td><code>Please start the "test-stream" stream.</code></td></tr>
+  <tr><td><b>After clicking Start &rarr; <code>test-stream</code> <code>Running</code> in <code>europe-west4</code></b></td><td><b>50 / 50</b></td><td><b><code>Assessment Completed!</code> (Total Lab Score: 100 / 100)</b></td></tr>
+</table>
+
+<div class="result"><b>Trainer Activity Check &mdash; Step 2 (50 / 50 points &bull; Total 100 / 100):</b><br>
+<code>Running Step successful. Time =&gt; 1.969063959 Points =&gt; 50 Message =&gt; Assessment Completed!</code></div>
+<img class="banner-img" src="screenshots/w09b-step2-50-points.png" alt="Step 2 assessment completed 50 points">
+
+<div class="pagebreak"></div>
+<h2>Task 3. Verify the Initial Backfill in BigQuery</h2>
+<p>Open <b>BigQuery &rarr; Studio</b> and run a SQL query in a fresh editor tab (more immediate and reliable than the table Preview tab):</p>
+<pre>SELECT * FROM test.example_table ORDER BY id;</pre>
+
+<div class="result"><b>Measured initial backfill in <code>europe-west4</code>:</b> All 4 PostgreSQL rows replicated with matching primary keys, values, and Datastream provenance struct <code>datastream_metadata</code> (<code>source_timestamp = 1796612996823</code>).<br>
+<span class="kpi">Location: europe-west4</span><span class="kpi">Duration: 329 ms</span><span class="kpi">Slot time: 1,992 slot-ms</span><span class="kpi">Bytes billed: 0 B (Upsert buffer)</span><span class="kpi">Rows: 4</span></div>
+<img src="screenshots/w10-bigquery-initial-backfill-ew4.png" alt="Initial four-row backfill in BigQuery europe-west4">
+<p class="cap">Verified 4-row initial backfill in BigQuery (<code>europe-west4</code>), showing <code>datastream_metadata.uuid</code> and <code>datastream_metadata.source_timestamp</code>.</p>
+
+<div class="note"><b>Why BigQuery reports <code>0 B</code> processed right after streaming writes.</b> Datastream writes to BigQuery's Storage Write API upsert buffer; before background compaction flushes streaming delta files to columnar Capacitor storage, BigQuery reads uncompacted upsert buffer rows at 0 billed bytes while applying primary-key merge semantics on the fly because <code>Staleness limit = 0 seconds</code>!</div>
+
+<h2>Task 4. Replicate Live PostgreSQL DML Changes (INSERT, UPDATE, DELETE)</h2>
+<p>In Cloud SQL Studio (or via <code>gcloud sql connect</code>), run the three CDC operations against <code>test.example_table</code>:</p>
+<pre>INSERT INTO test.example_table (text_col, int_col, date_col) VALUES
+('abc', 0, '2022-10-01 00:00:00'),
+('def', 1, NULL),
+('ghi', -987, NOW());
+
+UPDATE test.example_table SET int_col=int_col*2;
+
+DELETE FROM test.example_table WHERE text_col = 'abc';</pre>
+
+<img src="screenshots/w10b-cloud-sql-cdc-batch.png" alt="CDC DML batch executed in Cloud SQL Studio">
+<p class="cap">Executed 3-row <code>INSERT</code>, full-table <code>UPDATE int_col=int_col*2</code>, and <code>DELETE WHERE text_col = 'abc'</code> in 4.1 ms.</p>
+
+<p>Wait a few seconds and query BigQuery with a comment to bypass BigQuery's 24-hour query cache, plus inspect BigQuery's CDC apply watermark and generated table DDL:</p>
+<pre>-- Verify replicated CDC state in europe-west4
+SELECT * FROM test.example_table ORDER BY id;
+
+SELECT table_schema, table_name, upsert_stream_apply_watermark, ddl
+FROM test.INFORMATION_SCHEMA.TABLES
+WHERE table_name = 'example_table';</pre>
+
+<div class="result"><b>Measured replicated CDC state in BigQuery (<code>europe-west4</code>): 6 final rows.</b>
+<table>
+  <tr><th>id</th><th>text_col</th><th>int_col</th><th>date_col (UTC)</th><th>source_timestamp</th><th>CDC Net Effect</th></tr>
+  <tr><td>1</td><td>hello</td><td>0</td><td>2020-01-01 00:00:00 UTC</td><td>1796613239039</td><td>Updated (<code>0 &times; 2 = 0</code>)</td></tr>
+  <tr><td>2</td><td>goodbye</td><td>2</td><td><i>null</i></td><td>1796613239039</td><td>Updated (<code>1 &rarr; 2</code>)</td></tr>
+  <tr><td>3</td><td>name</td><td>-1974</td><td>2026-12-07 03:00:34.386989 UTC</td><td>1796613239039</td><td>Updated (<code>-987 &rarr; -1974</code>)</td></tr>
+  <tr><td>4</td><td>other</td><td>5572</td><td>2021-01-01 00:00:00 UTC</td><td>1796613239039</td><td>Updated (<code>2786 &rarr; 5572</code>)</td></tr>
+  <tr><td>6</td><td>def</td><td>2</td><td><i>null</i></td><td>1796613239039</td><td>Inserted (<code>1</code>), then doubled (<code>2</code>)</td></tr>
+  <tr><td>7</td><td>ghi</td><td>-1974</td><td>2026-12-07 03:13:59.037204 UTC</td><td>1796613239039</td><td>Inserted (<code>-987</code>), then doubled (<code>-1974</code>)</td></tr>
+</table>
+<span class="kpi">Duration: 366 ms</span><span class="kpi">Slot time: 1,934 slot-ms</span><span class="kpi">Row id=5 ('abc'): Deleted</span><span class="kpi">Watermark: 2026-12-07 03:10:04.392697 UTC</span></div>
+
+<img src="screenshots/w11-bigquery-cdc-six-rows-ew4.png" alt="Six replicated CDC rows in BigQuery europe-west4">
+<p class="cap">Verified 6 final rows in BigQuery: row <code>id=5</code> (<code>abc</code>) removed via Merge delete, <code>def</code> and <code>ghi</code> inserted, and all <code>int_col</code> values doubled.</p>
+
+<img src="screenshots/w11b-bigquery-watermark-metadata-ew4.png" alt="BigQuery INFORMATION_SCHEMA upsert_stream_apply_watermark and DDL">
+<p class="cap">Verified <code>upsert_stream_apply_watermark</code> and auto-generated DDL (<code>PRIMARY KEY (id) NOT ENFORCED CLUSTER BY id</code>) in <code>test.INFORMATION_SCHEMA.TABLES</code>.</p>
+
+<img src="screenshots/w12-stream-running-cdc-ew4.png" alt="Datastream stream properties in europe-west4">
+<p class="cap">Verified <code>test-stream</code> properties: <code>europe-west4 (Netherlands)</code>, <code>Staleness limit: 0 seconds</code>, <code>Stream write mode: Merge</code>.</p>
+
+<img src="screenshots/w12b-stream-throughput-metrics-ew4.png" alt="Datastream stream Running status and 30 events processed">
+<p class="cap">Verified live stream telemetry: <code>Running</code>, <code>30</code> events processed (15 per full backfill+CDC cycle), <code>0</code> unsupported events, and <code>0s</code> freshness lag.</p>
+
+<div class="pagebreak"></div>
+<h2>Production Design Patterns vs. Anti-Patterns (Northwell Health Context)</h2>
+<p>When replicating clinical, patient-access, or revenue-cycle PostgreSQL databases into BigQuery at enterprise healthcare scale, apply these three architectural patterns:</p>
+
+<div class="pat-grid">
+  <div class="pat-good">
+    <div class="pat-tag-good">&#10003; Pattern 1: Log-Based WAL CDC Merge</div>
+    <b>Stream PostgreSQL WAL via <code>pgoutput</code> into BigQuery Merge tables.</b> Reads sequential WAL segments asynchronously with near-zero OLTP table locking, preserving sub-second clinical ADT and lab-order freshness while handling hard <code>DELETE</code>s automatically.
+  </div>
+  <div class="pat-bad">
+    <div class="pat-tag-bad">&#10005; Anti-Pattern 1: Nightly Full-Table <code>SELECT *</code> Dumps</div>
+    <b>Scheduled JDBC full-table extracts into staging tables.</b> Spikes operational Cloud SQL CPU/IOPS, misses intermediate intraday updates and hard deletes, and leaves downstream analytics 12&ndash;24 hours stale.
+  </div>
+</div>
+
+<div class="pat-grid">
+  <div class="pat-good">
+    <div class="pat-tag-good">&#10003; Pattern 2: Workload-Tuned <code>max_staleness</code></div>
+    <b>Match BigQuery <code>Staleness limit</code> to clinical SLA.</b> Use <code>0 seconds</code> for low-latency operational dashboards (real-time bed capacity) and <code>5&ndash;15 minutes</code> for high-volume analytical tables so BigQuery serves pre-merged baseline storage without query-time delta merge overhead.
+  </div>
+  <div class="pat-bad">
+    <div class="pat-tag-bad">&#10005; Anti-Pattern 2: Blind <code>0s</code> Staleness on Every Petabyte Table</div>
+    <b>Forcing <code>0 seconds</code> staleness across high-churn tables queried by hundreds of BI users.</b> Every analytical <code>SELECT</code> must dynamically join uncompacted upsert delta logs on the fly, increasing slot consumption (<code>slot-ms</code>) when 5-minute freshness would suffice.
+  </div>
+</div>
+
+<div class="pat-grid">
+  <div class="pat-good">
+    <div class="pat-tag-good">&#10003; Pattern 3: PSC + Secret Manager + WAL Lag Alerts</div>
+    <b>Use Private Connectivity, Secret Manager, and Cloud Monitoring alerts on <code>pg_replication_slots</code>.</b> Protects PHI/HIPAA traffic over private RFC1918/PSC paths and alerts on <code>confirmed_flush_lsn</code> lag if a stream is paused.
+  </div>
+  <div class="pat-bad">
+    <div class="pat-tag-bad">&#10005; Anti-Pattern 3: Unmonitored Replication Slots &amp; Unencrypted Public IPs</div>
+    <b>Leaving an orphaned logical replication slot when pausing/deleting a stream.</b> PostgreSQL retains WAL files indefinitely for an inactive slot, eventually exhausting Cloud SQL disk storage and halting clinical writes!
+  </div>
+</div>
+
+<h2>Troubleshooting &amp; Observed 2026 UI Drift Quick Reference</h2>
+<table>
+  <tr><th style="width:33%">Observed Symptom</th><th>Root Cause &amp; Verified Resolution</th></tr>
+  <tr><td>Step 2 scores <b>40/50</b> asking for <code>bigquery-cp</code> or <code>postgres-cp</code> despite working replication</td><td>Region mismatch due to blank region placeholders in the lab text. Inspect <code>default_zone</code> (here <code>europe-west4-c</code> &rarr; <code>europe-west4</code>), authorize the 5 regional Datastream <code>/32</code> IPs on Cloud SQL, and create both profiles and <code>test-stream</code> in that exact region.</td></tr>
+  <tr><td><code>pq: cannot create logical replication slot in transaction that has performed writes</code></td><td>Cloud SQL Studio wraps multi-statement editor runs in a single transaction. Execute DDL/DML and <code>CREATE PUBLICATION</code> first, then run <code>SELECT PG_CREATE_LOGICAL_REPLICATION_SLOT('test_replication', 'pgoutput');</code> alone.</td></tr>
+  <tr><td>Step 2 scores <b>40/50</b> with <code>Please start the "test-stream" stream.</code></td><td>Clicking <b>Create &amp; Start</b> can leave the stream in <b>Not started</b> status. Open <code>test-stream</code>, click <b>Start</b>, wait ~60 s, and reload until status displays <b>Running</b>.</td></tr>
+  <tr><td><code>BigQuery dynamic dataset location</code> validation fails when recreating stream</td><td>An earlier run created the <code>test</code> dataset in another region (such as <code>europe-west1</code>). Run <code>DROP SCHEMA IF EXISTS test CASCADE;</code> in BigQuery before validating the new regional stream.</td></tr>
+  <tr><td>Cloud Shell reports <code>No credentialed accounts</code></td><td>Use <b>Cloud SQL console</b> + <b>Cloud SQL Studio</b> under the same temporary student account; all Tasks 1&ndash;4 and 100/100 activity checks succeed without Cloud Shell.</td></tr>
+  <tr><td>BigQuery still shows 4 rows after running Task 4 DML</td><td>Check two settings: (1) stream <code>Staleness limit</code> must be <code>0 seconds</code> (default is 15 min), and (2) add a SQL comment to bypass BigQuery's 24-hour query result cache.</td></tr>
+</table>
+
+<h2>Instructor Verdict</h2>
+<p><b>100% Verified End-to-End (Score: 100 / 100).</b> All tasks&mdash;Cloud SQL PostgreSQL 14 logical decoding configuration, publication and <code>pgoutput</code> replication slot creation, regional IP allowlisting, Datastream <code>postgres-cp</code> and <code>bigquery-cp</code> profiles in <code>europe-west4</code>, all 10 stream validations, initial 4-row backfill, and live <code>INSERT</code> / <code>UPDATE</code> / <code>DELETE</code> CDC replication into a 6-row BigQuery Merge table&mdash;were executed and verified using only the temporary lab student account. Both trainer checks passed with full marks (<b>Step 1: 50/50</b>, <b>Step 2: 50/50</b>). No optional tasks exist in the current manual (last updated Nov 12, 2026), and the lab environment was left running cleanly.</p>
+
+</body>
+</html>

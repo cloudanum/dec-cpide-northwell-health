@@ -1,0 +1,20 @@
+Verified Trainer Activity Score: 100 / 100
+Time => 0.712904298 Points => 50 Message => Assessment Completed!
+Time => 1.969063959 Points => 50 Message => Assessment Completed!
+CRITICAL PITFALLS TO AVOID IN LAB 02
+europe-west4 (Netherlands)
+34.91.152.13/32
+0/54005D28
+pq: cannot create logical replication slot
+Staleness limit = 0 seconds
+Duration: 329 ms
+1,992 slot-ms
+Duration: 366 ms
+1,934 slot-ms
+03:13:59.037204 UTC
+1796613239039
+upsert_stream_apply_watermark
+03:10:04.392697 UTC
+PRIMARY KEY (id) NOT ENFORCED
+Production Design Patterns vs. Anti-Patterns
+No optional tasks exist in the current manual

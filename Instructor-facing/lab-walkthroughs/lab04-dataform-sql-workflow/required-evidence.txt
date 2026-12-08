@@ -1,0 +1,15 @@
+80/80
+quickstart-repository
+us-east4
+Assessment Completed!
+9 seconds
+apples
+bananas
+oranges
+pears
+65 B processed
+10 MB billed
+4 slot-ms
+403 Forbidden
+Service Account Token Creator
+390 ms
